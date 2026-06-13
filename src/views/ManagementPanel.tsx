@@ -1,10 +1,13 @@
 import { useEffect, useId, useState } from 'react'
 import { useStore } from '../data/store'
+import { useAuth } from '../data/auth'
 import type { Member, Role } from '../data/types'
 import { Avatar } from '../ui/Avatar'
 import { BackIcon, CloseIcon } from '../ui/Icon'
 import { PencilIcon, TrashIcon, PlusUserIcon, TelegramIcon } from '../ui/extra-icons'
 import { useToast } from '../ui/Toast'
+import { notifyTelegram } from '../data/telegram'
+import { browserPermission, requestBrowserPermission, showBrowserNotification, browserNotifyAvailable } from '../ui/notifications'
 import './management.css'
 
 type Tab = 'perfiles' | 'integraciones'
@@ -14,6 +17,7 @@ const SWATCHES = ['#4C8DFF', '#FF5C8A', '#B57BFF', '#2DD4A7', '#F4A23B', '#FF5A5
 
 export function ManagementPanel({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState<Tab>('perfiles')
+  const { session, signOut } = useAuth()
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -37,6 +41,17 @@ export function ManagementPanel({ onClose }: { onClose: () => void }) {
         </div>
 
         {tab === 'perfiles' ? <Perfiles /> : <Integraciones />}
+
+        {session && (
+          <div style={{ marginTop: 28, paddingTop: 20, borderTop: '1px solid var(--line)' }}>
+            <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 10 }}>
+              Sesión: <b style={{ color: 'var(--text)' }}>{session.user.email}</b>
+            </div>
+            <button type="button" className="btn-ghost pressable" style={{ width: '100%', color: 'var(--c-salud)' }} onClick={() => signOut()}>
+              Cerrar sesión
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )
@@ -271,12 +286,62 @@ function Integraciones() {
               <code>Marcar completada: limpiar cocina</code>
             </div>
 
-            <button type="button" className="btn-ghost pressable" style={{ width: '100%', marginTop: 14, color: 'var(--c-salud)' }} onClick={disconnect}>
+            <button type="button" className="btn-primary pressable" style={{ marginTop: 14 }} onClick={async () => {
+              const ok = await notifyTelegram('✅ Mensaje de prueba desde FamilyHQ')
+              toast.show(ok ? 'Mensaje enviado a Telegram' : 'No se pudo enviar (revisa la Edge Function)')
+            }}>
+              Enviar mensaje de prueba
+            </button>
+            <button type="button" className="btn-ghost pressable" style={{ width: '100%', marginTop: 8, color: 'var(--c-salud)' }} onClick={disconnect}>
               Desconectar
             </button>
           </>
         )}
       </div>
+
+      <BrowserNotifCard />
     </>
+  )
+}
+
+function BrowserNotifCard() {
+  const toast = useToast()
+  const [perm, setPerm] = useState<NotificationPermission>(browserPermission())
+
+  const enable = async () => {
+    const p = await requestBrowserPermission()
+    setPerm(p)
+    if (p === 'granted') {
+      showBrowserNotification('Notificaciones activadas', 'Te avisaremos de tareas y eventos nuevos.')
+      toast.show('Notificaciones del navegador activadas')
+    } else {
+      toast.show('Permiso de notificaciones denegado')
+    }
+  }
+
+  const label = !browserNotifyAvailable()
+    ? 'No disponible en este navegador'
+    : perm === 'granted' ? 'Activadas' : perm === 'denied' ? 'Bloqueadas' : 'Desactivadas'
+
+  return (
+    <div className="mg-integration">
+      <div className="mg-int-head">
+        <span className="mg-int-logo" style={{ background: 'linear-gradient(135deg,#B57BFF,#7C5CFF)' }}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" />
+          </svg>
+        </span>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: 16, fontWeight: 700 }}>Notificaciones del navegador</div>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Avisos al crear tareas y eventos</div>
+        </div>
+        <span className={`mg-status ${perm === 'granted' ? 'on' : 'off'}`}>{label}</span>
+      </div>
+      {perm !== 'granted' && browserNotifyAvailable() && (
+        <button type="button" className="btn-primary pressable" onClick={enable} disabled={perm === 'denied'} style={{ opacity: perm === 'denied' ? 0.6 : 1 }}>
+          {perm === 'denied' ? 'Permiso bloqueado — actívalo en el navegador' : 'Activar notificaciones'}
+        </button>
+      )}
+    </div>
   )
 }

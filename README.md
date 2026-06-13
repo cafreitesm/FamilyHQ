@@ -46,7 +46,26 @@ VITE_SUPABASE_ANON_KEY=eyJ...
 
 `npm run dev` y la app ya lee/escribe en Supabase (crear/completar tareas, eventos, perfiles y la config de Telegram se guardan al instante).
 
-### 3. Desplegar en Vercel
+### 3. Autenticación (un solo hogar)
+El RLS exige usuario autenticado, así que al abrir la app verás un **login**. Crea las cuentas del hogar en **Supabase → Authentication → Users** (o usa el enlace "Crear una" del login, que llama a `signUp`). Sin sesión no se accede a los datos. La sesión y "Cerrar sesión" están en el panel de Gestión.
+
+> Si no configuras Supabase, no hay login: la app corre en local con datos de ejemplo.
+
+### 4. Notificaciones por Telegram (Edge Function)
+El envío real se hace desde una **Edge Function** (el bot token nunca llega al navegador). Necesitas la [CLI de Supabase](https://supabase.com/docs/guides/cli):
+
+```bash
+supabase login
+supabase link --project-ref <tu-ref>
+supabase functions deploy telegram-notify
+```
+
+La función lee el token/chat de la tabla `integrations` con la service-role key. En la app: **Gestión → Integraciones → Telegram**, conecta con el token de @BotFather + Chat ID y pulsa **Enviar mensaje de prueba**. Al crear tareas/eventos se envía automáticamente según los toggles de notificación.
+
+### 5. Notificaciones del navegador
+En **Gestión → Integraciones → Notificaciones del navegador**, pulsa *Activar* (pide permiso). A partir de ahí, crear tareas/eventos lanza una notificación local del navegador.
+
+### 6. Desplegar en Vercel
 1. Sube el repo a GitHub e impórtalo en [vercel.com](https://vercel.com) (detecta Vite automáticamente; `vercel.json` ya está).
 2. En **Settings → Environment Variables** añade `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`.
 3. Deploy.
@@ -55,6 +74,5 @@ VITE_SUPABASE_ANON_KEY=eyJ...
 
 ## No incluido todavía
 
-- **Auth/login** (multi-hogar) — hoy es un único hogar con acceso abierto.
-- **Envío real de Telegram**: la sección guarda la configuración (token, chat, notificaciones) en la base de datos, pero el bot que envía mensajes/crea tareas por chat requiere un worker aparte (Edge Function + webhook de Telegram).
-- Notificaciones push del navegador.
+- **Multi-hogar**: hoy es un único hogar (todos los usuarios autenticados comparten los mismos datos). Para varios hogares: añadir `household_id` a las tablas y filtrar por `auth.uid()` en las políticas RLS.
+- **Bot de Telegram entrante** (crear tareas escribiendo al bot): requiere una segunda Edge Function como webhook de Telegram. El envío saliente ya funciona.

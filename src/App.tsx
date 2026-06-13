@@ -1,11 +1,26 @@
 import { useEffect, useState } from 'react'
 import { ToastProvider } from './ui/Toast'
-import { useStore } from './data/store'
+import { StoreProvider, useStore } from './data/store'
+import { useAuth } from './data/auth'
 import { useMediaQuery } from './ui/useMediaQuery'
+import { Splash } from './ui/Splash'
+import { Login } from './views/Login'
 import { DashboardTablet } from './views/DashboardTablet'
 import { MobileApp } from './views/mobile/MobileApp'
 
 type View = 'auto' | 'tablet' | 'mobile'
+
+/** Auth gate: login → mounts the store only once authenticated. */
+export function Gate() {
+  const { ready, needsAuth } = useAuth()
+  if (!ready) return <Splash message="Cargando…" />
+  if (needsAuth) return <Login />
+  return (
+    <StoreProvider>
+      <App />
+    </StoreProvider>
+  )
+}
 
 export function App() {
   const { status } = useStore()
@@ -37,21 +52,6 @@ export function App() {
       {resolved === 'tablet' ? <DashboardTablet /> : <MobileApp />}
       {isWide && <ViewSwitch view={view} resolved={resolved} onChange={setView} />}
     </ToastProvider>
-  )
-}
-
-function Splash({ message }: { message: string }) {
-  return (
-    <div style={{
-      minHeight: '100dvh', display: 'grid', placeContent: 'center', gap: 16,
-      background: '#0A0F1C', color: '#EAF0FA', fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
-    }}>
-      <div style={{
-        width: 46, height: 46, borderRadius: 14, margin: '0 auto',
-        background: 'linear-gradient(135deg,#4C8DFF,#B57BFF)',
-      }} />
-      <div style={{ fontSize: 14, color: '#9AA8BF' }}>{message}</div>
-    </div>
   )
 }
 

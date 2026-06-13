@@ -72,9 +72,10 @@ create table if not exists integrations (
 );
 
 -- ---------- RLS ----------
--- App familiar de un solo hogar sin auth todavía: políticas abiertas para la
--- clave anónima. ⚠️ Antes de producción real, añade Supabase Auth y restringe
--- estas políticas por usuario/hogar.
+-- Un solo hogar con login: solo usuarios AUTENTICADOS pueden leer/escribir.
+-- La clave anónima (anon) no tiene acceso → hay que iniciar sesión.
+-- Crea los usuarios del hogar en Authentication → Users del panel de Supabase.
+-- ⚠️ Para multi-hogar, añade una columna household_id y restringe por auth.uid().
 do $$
 declare t text;
 begin
@@ -83,7 +84,7 @@ begin
     execute format('alter table %I enable row level security;', t);
     execute format('drop policy if exists "familyhq_all" on %I;', t);
     execute format(
-      'create policy "familyhq_all" on %I for all to anon, authenticated using (true) with check (true);', t);
+      'create policy "familyhq_auth" on %I for all to authenticated using (true) with check (true);', t);
   end loop;
 end $$;
 

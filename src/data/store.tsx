@@ -25,6 +25,8 @@ import {
   WEEK_BASE_POINTS,
 } from './seed'
 import { isSupabaseEnabled } from './supabase'
+import { notifyTelegram } from './telegram'
+import { showBrowserNotification } from '../ui/notifications'
 import {
   fetchSnapshot,
   dbInsertTask,
@@ -208,11 +210,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const full: Task = { ...task, id: newId('t'), done: false }
         dispatch({ type: 'ADD_TASK', task: full })
         persist(dbInsertTask(full))
+        const who = full.assignees.map((id) => memberById(id).name).filter((n) => n !== '—').join(', ')
+        showBrowserNotification('Nueva tarea', who ? `${full.title} · ${who}` : full.title)
+        if (state.telegram.connected && state.telegram.notify.tasks)
+          notifyTelegram(`📋 <b>Nueva tarea</b>: ${full.title}${who ? ` · ${who}` : ''} (${full.points} pts)`)
       },
       addEvent: (event) => {
         const full: CalendarEvent = { ...event, id: newId('e') }
         dispatch({ type: 'ADD_EVENT', event: full })
         persist(dbInsertEvent(full))
+        showBrowserNotification('Nuevo evento', `${full.title} · ${full.date}${full.time ? ` ${full.time}` : ''}`)
+        if (state.telegram.connected && state.telegram.notify.events)
+          notifyTelegram(`📅 <b>Evento</b>: ${full.title} · ${full.date}${full.time ? ` ${full.time}` : ''}`)
       },
       addMember: (member) => {
         const full: Member = { ...member, id: newId('m') }

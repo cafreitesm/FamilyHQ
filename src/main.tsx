@@ -1,13 +1,13 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { App } from './App'
-import { StoreProvider } from './data/store'
+import { Gate } from './App'
+import { AuthProvider } from './data/auth'
 import './index.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <StoreProvider>
-      <App />
-    </StoreProvider>
+    <AuthProvider>
+      <Gate />
+    </AuthProvider>
   </StrictMode>,
 )

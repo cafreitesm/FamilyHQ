@@ -1,0 +1,79 @@
+import { useState } from 'react'
+import { useAuth } from '../data/auth'
+import { HouseLogoIcon } from '../ui/Icon'
+
+export function Login() {
+  const { signIn, signUp } = useAuth()
+  const [mode, setMode] = useState<'in' | 'up'>('in')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [info, setInfo] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError('')
+    setInfo('')
+    if (!email.trim() || !password) {
+      setError('Introduce email y contraseña')
+      return
+    }
+    setBusy(true)
+    const res = mode === 'in' ? await signIn(email.trim(), password) : await signUp(email.trim(), password)
+    setBusy(false)
+    if (res.error) setError(res.error)
+    else if (mode === 'up') setInfo('Cuenta creada. Revisa tu email para confirmar y luego inicia sesión.')
+  }
+
+  return (
+    <div style={{
+      minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 24,
+      background: 'linear-gradient(160deg,#0A0F1C,#16213B)',
+      fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+    }}>
+      <form onSubmit={submit} style={{
+        width: '100%', maxWidth: 380, background: '#fff', borderRadius: 24, padding: 28,
+        boxShadow: '0 30px 70px rgba(0,0,0,.4)',
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 22 }}>
+          <div style={{ width: 46, height: 46, borderRadius: 14, background: 'linear-gradient(135deg,#4C8DFF,#B57BFF)', display: 'grid', placeContent: 'center' }}>
+            <HouseLogoIcon size={24} />
+          </div>
+          <div>
+            <div style={{ fontSize: 18, fontWeight: 800, letterSpacing: -0.3 }}>Hogar</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Centro de mando familiar</div>
+          </div>
+        </div>
+
+        <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 18px' }}>
+          {mode === 'in' ? 'Inicia sesión' : 'Crea tu cuenta'}
+        </h1>
+
+        <div style={{ marginBottom: 14 }}>
+          <label className="field-label" htmlFor="lg-email">Email</label>
+          <input id="lg-email" className="field-input" type="email" autoComplete="email"
+            value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@email.com" />
+        </div>
+        <div style={{ marginBottom: 18 }}>
+          <label className="field-label" htmlFor="lg-pass">Contraseña</label>
+          <input id="lg-pass" className="field-input" type="password"
+            autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
+            value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
+        </div>
+
+        {error && <div className="field-error" role="alert" style={{ marginBottom: 12 }}>{error}</div>}
+        {info && <div className="field-help" style={{ marginBottom: 12, color: 'var(--c-hogar)' }}>{info}</div>}
+
+        <button type="submit" className="btn-primary pressable" disabled={busy} style={{ opacity: busy ? 0.6 : 1 }}>
+          {busy ? 'Un momento…' : mode === 'in' ? 'Entrar' : 'Registrarme'}
+        </button>
+
+        <button type="button" className="btn-ghost pressable" style={{ width: '100%', marginTop: 10 }}
+          onClick={() => { setMode(mode === 'in' ? 'up' : 'in'); setError(''); setInfo('') }}>
+          {mode === 'in' ? '¿No tienes cuenta? Crear una' : '¿Ya tienes cuenta? Inicia sesión'}
+        </button>
+      </form>
+    </div>
+  )
+}
