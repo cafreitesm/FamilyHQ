@@ -1,0 +1,122 @@
+import { supabase } from './supabase'
+import type {
+  Task,
+  CalendarEvent,
+  Reward,
+  Badge,
+  Alert,
+  Member,
+  TelegramConfig,
+} from './types'
+
+export interface Snapshot {
+  members: Member[]
+  tasks: Task[]
+  events: CalendarEvent[]
+  rewards: Reward[]
+  badges: Badge[]
+  alerts: Alert[]
+  telegram: TelegramConfig | null
+}
+
+const DEFAULT_NOTIFY: TelegramConfig['notify'] = {
+  events: true, tasks: true, overdue: true, dailySummary: true, weeklySummary: false,
+}
+
+/** Load the full state from Supabase. Throws if any query fails. */
+export async function fetchSnapshot(): Promise<Snapshot> {
+  if (!supabase) throw new Error('Supabase not configured')
+
+  const [members, tasks, events, rewards, badges, alerts, integ] = await Promise.all([
+    supabase.from('members').select('*').order('sort'),
+    supabase.from('tasks').select('*').order('created_at'),
+    supabase.from('events').select('*').order('date').order('time'),
+    supabase.from('rewards').select('*'),
+    supabase.from('badges').select('*').order('sort'),
+    supabase.from('alerts').select('*'),
+    supabase.from('integrations').select('*').eq('id', 'telegram').maybeSingle(),
+  ])
+
+  const err = members.error || tasks.error || events.error || rewards.error || badges.error || alerts.error || integ.error
+  if (err) throw err
+
+  return {
+    members: (members.data ?? []).map((m): Member => ({
+      id: m.id, name: m.name, initials: m.initials, color: m.color, role: m.role, age: m.age ?? undefined,
+    })),
+    tasks: (tasks.data ?? []).map((t): Task => ({
+      id: t.id, title: t.title, category: t.category, points: t.points,
+      assignees: t.assignees ?? [], done: t.done, date: t.date, time: t.time ?? undefined,
+    })),
+    events: (events.data ?? []).map((e): CalendarEvent => ({
+      id: e.id, title: e.title, category: e.category, date: e.date, time: e.time ?? undefined,
+      allDay: e.all_day ?? undefined, assignees: e.assignees ?? [], detail: e.detail ?? undefined,
+    })),
+    rewards: (rewards.data ?? []).map((r): Reward => ({
+      id: r.id, label: r.label, detail: r.detail, emoji: r.emoji, cost: r.cost,
+    })),
+    badges: (badges.data ?? []).map((b): Badge => ({
+      id: b.id, label: b.label, emoji: b.emoji,
+      gradient: [b.gradient?.[0] ?? '#E1E3EB', b.gradient?.[1] ?? '#E1E3EB'], earned: b.earned,
+    })),
+    alerts: (alerts.data ?? []).map((a): Alert => ({ id: a.id, title: a.title, detail: a.detail })),
+    telegram: integ.data
+      ? {
+          connected: integ.data.connected,
+          botToken: integ.data.bot_token ?? '',
+          chatId: integ.data.chat_id ?? '',
+          notify: { ...DEFAULT_NOTIFY, ...(integ.data.notify ?? {}) },
+        }
+      : null,
+  }
+}
+
+// ---------- Writes (no-op when Supabase is disabled) ----------
+
+export async function dbInsertTask(t: Task) {
+  if (!supabase) return
+  const { error } = await supabase.from('tasks').insert({
+    id: t.id, title: t.title, category: t.category, points: t.points,
+    assignees: t.assignees, done: t.done, date: t.date, time: t.time ?? null,
+  })
+  if (error) throw error
+}
+
+export async function dbSetTaskDone(id: string, done: boolean) {
+  if (!supabase) return
+  const { error } = await supabase.from('tasks').update({ done }).eq('id', id)
+  if (error) throw error
+}
+
+export async function dbInsertEvent(e: CalendarEvent) {
+  if (!supabase) return
+  const { error } = await supabase.from('events').insert({
+    id: e.id, title: e.title, category: e.category, date: e.date, time: e.time ?? null,
+    all_day: e.allDay ?? false, assignees: e.assignees, detail: e.detail ?? null,
+  })
+  if (error) throw error
+}
+
+export async function dbUpsertMember(m: Member, sort?: number) {
+  if (!supabase) return
+  const row: Record<string, unknown> = {
+    id: m.id, name: m.name, initials: m.initials, color: m.color, role: m.role, age: m.age ?? null,
+  }
+  if (sort != null) row.sort = sort
+  const { error } = await supabase.from('members').upsert(row)
+  if (error) throw error
+}
+
+export async function dbDeleteMember(id: string) {
+  if (!supabase) return
+  const { error } = await supabase.from('members').delete().eq('id', id)
+  if (error) throw error
+}
+
+export async function dbUpsertTelegram(t: TelegramConfig) {
+  if (!supabase) return
+  const { error } = await supabase.from('integrations').upsert({
+    id: 'telegram', connected: t.connected, bot_token: t.botToken, chat_id: t.chatId, notify: t.notify,
+  })
+  if (error) throw error
+}

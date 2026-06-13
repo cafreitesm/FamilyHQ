@@ -1,0 +1,282 @@
+import { useEffect, useId, useState } from 'react'
+import { useStore } from '../data/store'
+import type { Member, Role } from '../data/types'
+import { Avatar } from '../ui/Avatar'
+import { BackIcon, CloseIcon } from '../ui/Icon'
+import { PencilIcon, TrashIcon, PlusUserIcon, TelegramIcon } from '../ui/extra-icons'
+import { useToast } from '../ui/Toast'
+import './management.css'
+
+type Tab = 'perfiles' | 'integraciones'
+
+const ROLE_LABEL: Record<Role, string> = { adulto: 'Adulto', nino: 'Niño/a', invitado: 'Invitado' }
+const SWATCHES = ['#4C8DFF', '#FF5C8A', '#B57BFF', '#2DD4A7', '#F4A23B', '#FF5A5A', '#E879F9', '#22B8CF', '#FFB020', '#7C5CFF']
+
+export function ManagementPanel({ onClose }: { onClose: () => void }) {
+  const [tab, setTab] = useState<Tab>('perfiles')
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  return (
+    <div className="mg-overlay" role="dialog" aria-modal="true" aria-label="Panel de gestión">
+      <div className="mg-topbar">
+        <button type="button" className="mg-iconbtn pressable" aria-label="Volver" onClick={onClose}>
+          <BackIcon size={22} />
+        </button>
+        <h1 style={{ flex: 1 }}>Gestión</h1>
+      </div>
+
+      <div className="mg-body">
+        <div className="segmented" role="group" aria-label="Sección" style={{ marginBottom: 20 }}>
+          <button type="button" aria-pressed={tab === 'perfiles'} onClick={() => setTab('perfiles')}>Perfiles</button>
+          <button type="button" aria-pressed={tab === 'integraciones'} onClick={() => setTab('integraciones')}>Integraciones</button>
+        </div>
+
+        {tab === 'perfiles' ? <Perfiles /> : <Integraciones />}
+      </div>
+    </div>
+  )
+}
+
+function Perfiles() {
+  const { members, removeMember } = useStore()
+  const toast = useToast()
+  const [editing, setEditing] = useState<Member | 'new' | null>(null)
+
+  const onDelete = (m: Member) => {
+    if (window.confirm(`¿Eliminar el perfil de ${m.name}? Esta acción no se puede deshacer.`)) {
+      removeMember(m.id)
+      toast.show(`Perfil eliminado: ${m.name}`)
+    }
+  }
+
+  return (
+    <>
+      <div className="mg-section-title">Miembros de la familia · {members.length}</div>
+      <button type="button" className="mg-add-btn pressable" onClick={() => setEditing('new')}>
+        <PlusUserIcon size={20} /> Añadir perfil
+      </button>
+
+      {members.map((m) => (
+        <div className="mg-member" key={m.id}>
+          <Avatar memberId={m.id} size={46} />
+          <div style={{ flex: 1 }}>
+            <div className="mg-member-name">{m.name}</div>
+            <div className="mg-member-meta">
+              <span className="mg-role-tag" style={{ color: m.color, background: `${m.color}1f` }}>{ROLE_LABEL[m.role]}</span>
+              {m.age != null ? ` · ${m.age} años` : ''}
+            </div>
+          </div>
+          <div className="mg-row-actions">
+            <button type="button" className="mg-row-btn pressable" aria-label={`Editar ${m.name}`} onClick={() => setEditing(m)}>
+              <PencilIcon size={18} />
+            </button>
+            <button type="button" className="mg-row-btn danger pressable" aria-label={`Eliminar ${m.name}`} onClick={() => onDelete(m)}>
+              <TrashIcon size={18} />
+            </button>
+          </div>
+        </div>
+      ))}
+
+      {editing && <MemberEditModal member={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
+    </>
+  )
+}
+
+function initialsFrom(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase()
+  const s = parts[0] ?? ''
+  return (s[0]?.toUpperCase() ?? '') + (s[1]?.toLowerCase() ?? '')
+}
+
+function MemberEditModal({ member, onClose }: { member: Member | null; onClose: () => void }) {
+  const { addMember, updateMember } = useStore()
+  const toast = useToast()
+  const uid = useId()
+
+  const [name, setName] = useState(member?.name ?? '')
+  const [role, setRole] = useState<Role>(member?.role ?? 'nino')
+  const [age, setAge] = useState<string>(member?.age != null ? String(member.age) : '')
+  const [color, setColor] = useState(member?.color ?? SWATCHES[0])
+  const [error, setError] = useState('')
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!name.trim()) { setError('Escribe un nombre'); return }
+    const base = {
+      name: name.trim(),
+      initials: initialsFrom(name),
+      color,
+      role,
+      age: age ? Number(age) : undefined,
+    }
+    if (member) {
+      updateMember({ ...member, ...base })
+      toast.show(`Perfil actualizado: ${base.name}`)
+    } else {
+      addMember(base)
+      toast.show(`Perfil creado: ${base.name}`)
+    }
+    onClose()
+  }
+
+  return (
+    <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <form className="sheet" role="dialog" aria-modal="true" aria-labelledby={`${uid}-h`} onSubmit={submit} onMouseDown={(e) => e.stopPropagation()}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
+          <h2 id={`${uid}-h`} style={{ fontSize: 20, fontWeight: 800, margin: 0 }}>{member ? 'Editar perfil' : 'Nuevo perfil'}</h2>
+          <button type="button" className="pressable" aria-label="Cerrar" onClick={onClose}
+            style={{ width: 44, height: 44, borderRadius: 12, display: 'grid', placeContent: 'center', color: 'var(--text-faint)', background: '#F0F1F4' }}>
+            <CloseIcon size={20} />
+          </button>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 18 }}>
+          <span aria-hidden style={{ width: 56, height: 56, borderRadius: '50%', background: color, color: '#fff', fontSize: 18, fontWeight: 700, display: 'grid', placeContent: 'center', flexShrink: 0 }}>
+            {initialsFrom(name) || '?'}
+          </span>
+          <div style={{ flex: 1 }}>
+            <label className="field-label" htmlFor={`${uid}-n`}>Nombre *</label>
+            <input id={`${uid}-n`} className="field-input" value={name} autoFocus
+              onChange={(e) => { setName(e.target.value); if (error) setError('') }}
+              aria-invalid={!!error} aria-describedby={error ? `${uid}-e` : undefined} />
+            {error && <div className="field-error" id={`${uid}-e`} role="alert">{error}</div>}
+          </div>
+        </div>
+
+        <div style={{ marginBottom: 16 }}>
+          <span className="field-label">Rol</span>
+          <div className="segmented" role="group" aria-label="Rol">
+            {(['adulto', 'nino', 'invitado'] as Role[]).map((r) => (
+              <button key={r} type="button" aria-pressed={role === r} onClick={() => setRole(r)} style={{ ['--seg-active' as string]: color }}>
+                {ROLE_LABEL[r]}
+              </button>
+            ))}
+          </div>
+          <div className="field-help">
+            {role === 'adulto' ? 'Puede crear, editar y reasignar tareas y gestionar la familia.' : role === 'nino' ? 'Puede ver y marcar sus tareas como completadas.' : 'Acceso de solo lectura.'}
+          </div>
+        </div>
+
+        <div style={{ marginBottom: 16 }}>
+          <label className="field-label" htmlFor={`${uid}-age`}>Edad (opcional)</label>
+          <input id={`${uid}-age`} className="field-input" type="number" inputMode="numeric" min={0} max={120}
+            value={age} onChange={(e) => setAge(e.target.value)} style={{ maxWidth: 140 }} />
+        </div>
+
+        <div style={{ marginBottom: 24 }}>
+          <span className="field-label">Color</span>
+          <div className="mg-swatches">
+            {SWATCHES.map((c) => (
+              <button key={c} type="button" className="mg-swatch pressable" aria-pressed={color === c} aria-label={`Color ${c}`} onClick={() => setColor(c)} style={{ background: c }} />
+            ))}
+          </div>
+        </div>
+
+        <button type="submit" className="btn-primary pressable">{member ? 'Guardar cambios' : 'Crear perfil'}</button>
+      </form>
+    </div>
+  )
+}
+
+function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} aria-label={label} className="switch pressable" onClick={() => onChange(!checked)} />
+  )
+}
+
+function Integraciones() {
+  const { telegram, setTelegram } = useStore()
+  const toast = useToast()
+  const [botToken, setBotToken] = useState(telegram.botToken)
+  const [chatId, setChatId] = useState(telegram.chatId)
+  const [error, setError] = useState('')
+
+  const connect = () => {
+    if (!botToken.trim() || !chatId.trim()) { setError('Rellena el token del bot y el Chat ID'); return }
+    setTelegram({ connected: true, botToken: botToken.trim(), chatId: chatId.trim() })
+    toast.show('Telegram conectado')
+  }
+  const disconnect = () => {
+    if (window.confirm('¿Desconectar el bot de Telegram?')) {
+      setTelegram({ connected: false })
+      toast.show('Telegram desconectado')
+    }
+  }
+  const setNotify = (key: keyof typeof telegram.notify, v: boolean) =>
+    setTelegram({ notify: { ...telegram.notify, [key]: v } })
+
+  const NOTIFY: { key: keyof typeof telegram.notify; label: string; sub: string }[] = [
+    { key: 'events', label: 'Eventos próximos', sub: 'Aviso antes de eventos del calendario' },
+    { key: 'tasks', label: 'Tareas próximas', sub: 'Recordatorio de tareas asignadas' },
+    { key: 'overdue', label: 'Tareas vencidas', sub: 'Aviso cuando una tarea pasa de fecha' },
+    { key: 'dailySummary', label: 'Resumen diario', sub: 'Cada mañana, qué toca hoy' },
+    { key: 'weeklySummary', label: 'Resumen semanal', sub: 'Puntos y tareas completadas' },
+  ]
+
+  return (
+    <>
+      <div className="mg-section-title">Integraciones disponibles</div>
+      <div className="mg-integration">
+        <div className="mg-int-head">
+          <span className="mg-int-logo"><TelegramIcon size={24} /></span>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 16, fontWeight: 700 }}>Telegram</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Notificaciones y crear tareas por chat</div>
+          </div>
+          <span className={`mg-status ${telegram.connected ? 'on' : 'off'}`}>{telegram.connected ? 'Conectado' : 'Desconectado'}</span>
+        </div>
+
+        {!telegram.connected ? (
+          <>
+            <div style={{ marginBottom: 14 }}>
+              <label className="field-label" htmlFor="tg-token">Bot Token</label>
+              <input id="tg-token" className="field-input" value={botToken} placeholder="123456:ABC-DEF…"
+                onChange={(e) => { setBotToken(e.target.value); if (error) setError('') }} autoComplete="off" />
+            </div>
+            <div style={{ marginBottom: 16 }}>
+              <label className="field-label" htmlFor="tg-chat">Chat ID</label>
+              <input id="tg-chat" className="field-input" value={chatId} placeholder="-100123456789"
+                onChange={(e) => { setChatId(e.target.value); if (error) setError('') }} autoComplete="off" />
+              {error && <div className="field-error" role="alert">{error}</div>}
+              <div className="field-help">Crea un bot con @BotFather y pega aquí su token y el Chat ID del grupo familiar.</div>
+            </div>
+            <button type="button" className="btn-primary pressable" onClick={connect}>Conectar Telegram</button>
+          </>
+        ) : (
+          <>
+            <div className="mg-info" style={{ marginTop: 0, marginBottom: 16 }}>
+              Bot conectado · Token <code>{telegram.botToken.slice(0, 6)}…</code> · Chat <code>{telegram.chatId}</code>
+            </div>
+            <div className="mg-section-title" style={{ margin: '4px 0 4px' }}>Notificaciones</div>
+            {NOTIFY.map((n) => (
+              <div className="mg-toggle-row" key={n.key}>
+                <div>
+                  <div className="mg-toggle-label">{n.label}</div>
+                  <div className="mg-toggle-sub">{n.sub}</div>
+                </div>
+                <Switch checked={telegram.notify[n.key]} onChange={(v) => setNotify(n.key, v)} label={n.label} />
+              </div>
+            ))}
+
+            <div className="mg-info">
+              <b>Comandos del bot</b><br />
+              <code>Crear tarea: sacar basura mañana 20:00 César, valor 1</code><br />
+              <code>Añadir evento: pediatra Antonella viernes 10:30</code><br />
+              <code>Marcar completada: limpiar cocina</code>
+            </div>
+
+            <button type="button" className="btn-ghost pressable" style={{ width: '100%', marginTop: 14, color: 'var(--c-salud)' }} onClick={disconnect}>
+              Desconectar
+            </button>
+          </>
+        )}
+      </div>
+    </>
+  )
+}

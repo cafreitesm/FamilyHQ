@@ -1,0 +1,23 @@
+import type { Member, CategoryMeta, Category } from './types'
+
+/** Family — Adolfo & Karina (adultos), Antonella & Alessandro (niños) */
+export const MEMBERS: Member[] = [
+  { id: 'adolfo', name: 'Adolfo', initials: 'Ad', color: '#4C8DFF', role: 'adulto' },
+  { id: 'karina', name: 'Karina', initials: 'Ka', color: '#FF5C8A', role: 'adulto' },
+  { id: 'antonella', name: 'Antonella', initials: 'An', color: '#B57BFF', role: 'nino', age: 9 },
+  { id: 'alessandro', name: 'Alessandro', initials: 'Al', color: '#2DD4A7', role: 'nino', age: 7 },
+]
+
+export const CATEGORIES: Record<Category, CategoryMeta> = {
+  colegio: { id: 'colegio', label: 'Colegio', color: '#F4A23B' },
+  salud: { id: 'salud', label: 'Salud', color: '#FF5A5A' },
+  hogar: { id: 'hogar', label: 'Hogar', color: '#2DD4A7' },
+  cumpleanos: { id: 'cumpleanos', label: 'Cumpleaños', color: '#E879F9' },
+  actividad: { id: 'actividad', label: 'Actividad', color: '#4C8DFF' },
+}
+
+export const memberById = (id: string): Member =>
+  MEMBERS.find((m) => m.id === id) ?? MEMBERS[0]
+
+/** "today" in the prototype world */
+export const TODAY = '2025-06-13'
