@@ -1,12 +1,18 @@
 import { useStore } from '../../data/store'
 import { TODAY } from '../../data/constants'
-import { taskOccursOn, taskDoneOn } from '../../data/recurrence'
+import { taskOccursOn, taskDoneOn, upcomingOccurrences } from '../../data/recurrence'
 import { Avatar, AvatarStack } from '../../ui/Avatar'
-import { SettingsIcon } from '../../ui/Icon'
+import { SettingsIcon, RefreshIcon } from '../../ui/Icon'
+import { useToast } from '../../ui/Toast'
+
+const DOW = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB']
 
 export function Hoy({ onSeeTasks, onManage }: { onSeeTasks: () => void; onManage?: () => void }) {
-  const { tasks, balance, toggleTask, memberById, categoryById, currentUserId, currentUser, familyName } = useStore()
+  const { tasks, events, balance, toggleTask, memberById, categoryById, currentUserId, currentUser, familyName, refresh } = useStore()
+  const toast = useToast()
   const ME = currentUserId
+
+  const upcoming = upcomingOccurrences(events, TODAY, 4)
 
   // Toda la familia, no solo el usuario actual.
   const todayTasks = tasks
@@ -24,6 +30,11 @@ export function Hoy({ onSeeTasks, onManage }: { onSeeTasks: () => void; onManage
           <h1 className="m-h1">Hola, {currentUser.name}</h1>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <button type="button" className="m-card pressable" aria-label="Actualizar"
+            onClick={() => { refresh(); toast.show('Actualizando…') }}
+            style={{ width: 44, height: 44, borderRadius: 14, display: 'grid', placeContent: 'center', color: 'var(--text-faint)' }}>
+            <RefreshIcon size={22} />
+          </button>
           {onManage && (
             <button type="button" className="m-card pressable" aria-label="Panel de gestión" onClick={onManage}
               style={{ width: 44, height: 44, borderRadius: 14, display: 'grid', placeContent: 'center', color: 'var(--text-faint)' }}>
@@ -82,6 +93,35 @@ export function Hoy({ onSeeTasks, onManage }: { onSeeTasks: () => void; onManage
         })}
         {todayTasks.length === 0 && (
           <p className="m-link" style={{ textAlign: 'center', padding: '16px 0' }}>No hay tareas para hoy</p>
+        )}
+      </div>
+
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+        <span className="m-section-title">Próximos eventos</span>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 20 }}>
+        {upcoming.map(({ event: e, date }) => {
+          const cat = categoryById(e.category)
+          const d = new Date(date + 'T00:00:00')
+          return (
+            <div className="m-row" key={`${e.id}-${date}`}>
+              <div style={{ width: 42, textAlign: 'center', flexShrink: 0 }}>
+                <div style={{ fontSize: 10, color: 'var(--text-muted)', fontWeight: 700 }}>{DOW[d.getDay()]}</div>
+                <div className="m-num" style={{ fontSize: 17, fontWeight: 800, color: cat.color }}>{d.getDate()}</div>
+              </div>
+              <div className="m-row-bar" style={{ height: 30, width: 3, background: cat.color }} />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 14, fontWeight: 700 }}>{e.title}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                  {cat.label}{e.allDay ? ' · Todo el día' : e.time ? ` · ${e.time}` : ''}{e.repeatDays && e.repeatDays.length ? ' · cada semana' : ''}
+                </div>
+              </div>
+              {e.assignees.length > 0 && <AvatarStack ids={e.assignees} size={24} ring="#fff" />}
+            </div>
+          )
+        })}
+        {upcoming.length === 0 && (
+          <p className="m-link" style={{ textAlign: 'center', padding: '14px 0' }}>No hay eventos próximos</p>
         )}
       </div>
 

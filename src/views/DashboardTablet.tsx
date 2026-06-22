@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../data/store'
 import { TODAY } from '../data/constants'
 import { taskOccursOn, taskDoneOn, eventOccursOn, upcomingOccurrences } from '../data/recurrence'
@@ -17,7 +17,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 export type ViewMode = 'auto' | 'tablet' | 'mobile'
 
 export function DashboardTablet({ view, onChangeView }: { view?: ViewMode; onChangeView?: (v: ViewMode) => void }) {
-  const { tasks, events, alerts, balance, toggleTask, members, memberById, categoryById, isAdmin, familyName } = useStore()
+  const { tasks, events, alerts, balance, toggleTask, members, memberById, categoryById, isAdmin, familyName, refresh } = useStore()
   const toast = useToast()
   const [adding, setAdding] = useState(false)
   const [managing, setManaging] = useState(false)
@@ -29,6 +29,14 @@ export function DashboardTablet({ view, onChangeView }: { view?: ViewMode; onCha
     const onFs = () => setIsFull(!!document.fullscreenElement)
     document.addEventListener('fullscreenchange', onFs)
     return () => document.removeEventListener('fullscreenchange', onFs)
+  }, [])
+
+  // El tablet (modo panel) se autorrefresca cada minuto.
+  const refreshRef = useRef(refresh)
+  refreshRef.current = refresh
+  useEffect(() => {
+    const id = setInterval(() => refreshRef.current(), 60_000)
+    return () => clearInterval(id)
   }, [])
   const toggleFullscreen = () => {
     if (document.fullscreenElement) document.exitFullscreen()

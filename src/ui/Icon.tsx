@@ -82,6 +82,11 @@ export const HouseLogoIcon = ({ size = 24, ...rest }: IconProps) => (
   </svg>
 )
 
+export const RefreshIcon = ({ size, ...rest }: IconProps) => (
+  <Base size={size} {...rest}>
+    <path d="M21 12a9 9 0 1 1-2.64-6.36M21 4v5h-5" />
+  </Base>
+)
 export const FullscreenIcon = ({ size, ...rest }: IconProps) => (
   <Base size={size} {...rest}>
     <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3" />

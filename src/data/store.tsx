@@ -218,6 +218,8 @@ interface StoreValue extends State {
   addReward: (reward: Omit<Reward, 'id'>) => void
   updateReward: (reward: Reward) => void
   removeReward: (id: string) => void
+  /** vuelve a cargar el estado desde Supabase */
+  refresh: () => void
   setCurrentUser: (id: string) => void
   memberById: (id: string) => Member
   categoryById: (id: string) => CategoryMeta
@@ -395,6 +397,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       removeReward: (id) => {
         dispatch({ type: 'REMOVE_REWARD', id })
         persist(dbDeleteReward(id))
+      },
+      refresh: () => {
+        if (!isSupabaseEnabled) return
+        fetchSnapshot()
+          .then((snapshot) => dispatch({ type: 'HYDRATE', snapshot }))
+          .catch((e) => console.error('[FamilyHQ] no se pudo refrescar:', e))
       },
       setCurrentUser: (id) => dispatch({ type: 'SET_CURRENT_USER', id }),
     }
