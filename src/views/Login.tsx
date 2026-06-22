@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useAuth } from '../data/auth'
-import { HouseLogoIcon } from '../ui/Icon'
+import { BrandLogo, FamilyHQWordmark } from '../ui/Icon'
 
 export function Login() {
   const { signIn, signUp } = useAuth()
@@ -45,11 +45,9 @@ export function Login() {
         boxShadow: '0 30px 70px rgba(0,0,0,.4)',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 22 }}>
-          <div style={{ width: 46, height: 46, borderRadius: 14, background: 'linear-gradient(135deg,#4C8DFF,#B57BFF)', display: 'grid', placeContent: 'center' }}>
-            <HouseLogoIcon size={24} />
-          </div>
+          <BrandLogo size={46} radius={14} />
           <div>
-            <div style={{ fontSize: 18, fontWeight: 800, letterSpacing: -0.3 }}>Hogar</div>
+            <FamilyHQWordmark size={20} />
             <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Centro de mando familiar</div>
           </div>
         </div>

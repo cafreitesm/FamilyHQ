@@ -81,3 +81,41 @@ export const HouseLogoIcon = ({ size = 24, ...rest }: IconProps) => (
     <rect x="9.6" y="13.2" width="4.8" height="6.8" rx="1" fill="#fff" />
   </svg>
 )
+
+/** Degradado de marca FamilyHQ (atardecer coral→magenta). */
+export const FAMILY_GRADIENT = 'linear-gradient(150deg,#FF8A5C 0%,#FF5C8A 55%,#C44FD0 100%)'
+
+/** Glifo de marca: techo (hogar/HQ) + familia reunida bajo el mismo techo. */
+export const FamilyHQGlyph = ({ size = 24, ...rest }: IconProps) => (
+  <svg width={size} height={size} viewBox="0 0 100 100" fill="none" aria-hidden {...rest}>
+    <path d="M16 50 L50 22 L84 50" stroke="#fff" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    <circle cx="38" cy="64" r="9" fill="#fff" />
+    <circle cx="62" cy="64" r="9" fill="rgba(255,255,255,.6)" />
+    <path d="M24 84 C24 75 30 70 38 70 C46 70 52 75 52 84" fill="#fff" />
+    <path d="M48 84 C48 75 54 70 62 70 C70 70 76 75 76 84" fill="rgba(255,255,255,.6)" />
+  </svg>
+)
+
+/** Marca completa: cuadrado redondeado con degradado + glifo. */
+export const BrandLogo = ({ size = 46, radius }: { size?: number; radius?: number }) => (
+  <div
+    aria-hidden
+    style={{
+      width: size, height: size, flexShrink: 0,
+      borderRadius: radius ?? Math.round(size * 0.3),
+      background: FAMILY_GRADIENT,
+      display: 'grid', placeContent: 'center',
+      boxShadow: '0 8px 18px rgba(220,90,140,.3)',
+    }}
+  >
+    <FamilyHQGlyph size={Math.round(size * 0.62)} />
+  </div>
+)
+
+/** Wordmark "FamilyHQ" con HQ en degradado. */
+export const FamilyHQWordmark = ({ size = 18, light = false }: { size?: number; light?: boolean }) => (
+  <span style={{ fontFamily: "'Space Grotesk', system-ui, sans-serif", fontWeight: 700, fontSize: size, letterSpacing: -0.5 }}>
+    <span style={{ color: light ? '#fff' : '#1A1D26' }}>Family</span>
+    <span style={{ background: 'linear-gradient(135deg,#FF8A5C,#C44FD0)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>HQ</span>
+  </span>
+)
