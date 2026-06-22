@@ -13,9 +13,10 @@ import type {
   Badge,
   Alert,
   Member,
+  CategoryMeta,
   TelegramConfig,
 } from './types'
-import { MEMBERS } from './constants'
+import { MEMBERS, DEFAULT_CATEGORIES } from './constants'
 import {
   SEED_TASKS,
   SEED_EVENTS,
@@ -38,6 +39,10 @@ import {
   dbUpsertTelegram,
   dbUpdateFamilyName,
   dbEnsureOwner,
+  dbUpsertCategory,
+  dbDeleteCategory,
+  dbUpsertBadge,
+  dbDeleteBadge,
   type Snapshot,
 } from './db'
 
@@ -49,6 +54,7 @@ interface State {
   events: CalendarEvent[]
   rewards: Reward[]
   badges: Badge[]
+  categories: CategoryMeta[]
   alerts: Alert[]
   telegram: TelegramConfig
   familyName: string
@@ -67,6 +73,12 @@ type Action =
   | { type: 'REMOVE_MEMBER'; id: string }
   | { type: 'SET_TELEGRAM'; patch: Partial<TelegramConfig> }
   | { type: 'SET_FAMILY_NAME'; name: string }
+  | { type: 'ADD_CATEGORY'; category: CategoryMeta }
+  | { type: 'UPDATE_CATEGORY'; category: CategoryMeta }
+  | { type: 'REMOVE_CATEGORY'; id: string }
+  | { type: 'ADD_BADGE'; badge: Badge }
+  | { type: 'UPDATE_BADGE'; badge: Badge }
+  | { type: 'REMOVE_BADGE'; id: string }
   | { type: 'SET_CURRENT_USER'; id: string }
 
 const DEFAULT_TELEGRAM: TelegramConfig = {
@@ -82,10 +94,11 @@ const initialState: State = {
   events: SEED_EVENTS,
   rewards: SEED_REWARDS,
   badges: SEED_BADGES,
+  categories: DEFAULT_CATEGORIES,
   alerts: SEED_ALERTS,
   telegram: DEFAULT_TELEGRAM,
   familyName: 'Mi familia',
-  currentUserId: 'karina',
+  currentUserId: MEMBERS[0]?.id ?? '',
   status: isSupabaseEnabled ? 'loading' : 'seed',
 }
 
@@ -99,8 +112,9 @@ function reducer(state: State, action: Action): State {
         tasks: s.tasks,
         events: s.events,
         rewards: s.rewards,
-        badges: s.badges,
+        badges: s.badges.length ? s.badges : state.badges,
         alerts: s.alerts,
+        categories: s.categories.length ? s.categories : state.categories,
         telegram: s.telegram ?? state.telegram,
         familyName: s.familyName,
         status: 'ready',
@@ -124,6 +138,18 @@ function reducer(state: State, action: Action): State {
       return { ...state, telegram: { ...state.telegram, ...action.patch } }
     case 'SET_FAMILY_NAME':
       return { ...state, familyName: action.name }
+    case 'ADD_CATEGORY':
+      return { ...state, categories: [...state.categories, action.category] }
+    case 'UPDATE_CATEGORY':
+      return { ...state, categories: state.categories.map((c) => (c.id === action.category.id ? action.category : c)) }
+    case 'REMOVE_CATEGORY':
+      return { ...state, categories: state.categories.filter((c) => c.id !== action.id) }
+    case 'ADD_BADGE':
+      return { ...state, badges: [...state.badges, action.badge] }
+    case 'UPDATE_BADGE':
+      return { ...state, badges: state.badges.map((b) => (b.id === action.badge.id ? action.badge : b)) }
+    case 'REMOVE_BADGE':
+      return { ...state, badges: state.badges.filter((b) => b.id !== action.id) }
     case 'SET_CURRENT_USER':
       return { ...state, currentUserId: action.id }
     default:
@@ -154,15 +180,23 @@ const persist = (p: Promise<unknown>) =>
 interface StoreValue extends State {
   online: boolean
   toggleTask: (id: string) => void
-  addTask: (task: Omit<Task, 'id' | 'done'>) => void
+  /** los puntos se derivan de la categoría, no se pasan aquí */
+  addTask: (task: Omit<Task, 'id' | 'done' | 'points'>) => void
   addEvent: (event: Omit<CalendarEvent, 'id'>) => void
   addMember: (member: Omit<Member, 'id'>) => void
   updateMember: (member: Member) => void
   removeMember: (id: string) => void
   setTelegram: (patch: Partial<TelegramConfig>) => void
   setFamilyName: (name: string) => void
+  addCategory: (category: Omit<CategoryMeta, 'id'>) => void
+  updateCategory: (category: CategoryMeta) => void
+  removeCategory: (id: string) => void
+  addBadge: (badge: Omit<Badge, 'id' | 'earned'>) => void
+  updateBadge: (badge: Badge) => void
+  removeBadge: (id: string) => void
   setCurrentUser: (id: string) => void
   memberById: (id: string) => Member
+  categoryById: (id: string) => CategoryMeta
   currentUser: Member
   isAdmin: boolean
   balance: WeekBalance[]
@@ -202,6 +236,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<StoreValue>(() => {
     const memberById = (id: string) => state.members.find((m) => m.id === id) ?? PLACEHOLDER
+    const categoryById = (id: string) =>
+      state.categories.find((c) => c.id === id) ?? { id, label: id, color: '#B0B5C2', points: 1 }
 
     const earnedToday: Record<string, number> = {}
     for (const t of state.tasks) {
@@ -222,10 +258,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
     const currentUser = memberById(state.currentUserId)
 
+    // insignias con 'earned' calculado según los puntos del usuario actual
+    const myPoints = pointsByMember[state.currentUserId] ?? 0
+    const badges = state.badges
+      .slice()
+      .sort((a, b) => a.threshold - b.threshold)
+      .map((b) => ({ ...b, earned: myPoints >= b.threshold }))
+
     return {
       ...state,
+      badges,
       online: isSupabaseEnabled,
       memberById,
+      categoryById,
       currentUser,
       isAdmin: currentUser.role === 'adulto',
       pointsByMember,
@@ -236,7 +281,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         persist(dbSetTaskDone(id, next))
       },
       addTask: (task) => {
-        const full: Task = { ...task, id: newId('t'), done: false }
+        const points = categoryById(task.category).points
+        const full: Task = { ...task, points, id: newId('t'), done: false }
         dispatch({ type: 'ADD_TASK', task: full })
         persist(dbInsertTask(full))
         const who = full.assignees.map((id) => memberById(id).name).filter((n) => n !== '—').join(', ')
@@ -273,6 +319,32 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setFamilyName: (name) => {
         dispatch({ type: 'SET_FAMILY_NAME', name })
         persist(dbUpdateFamilyName(name))
+      },
+      addCategory: (category) => {
+        const full: CategoryMeta = { ...category, id: newId('c') }
+        dispatch({ type: 'ADD_CATEGORY', category: full })
+        persist(dbUpsertCategory(full, Date.now()))
+      },
+      updateCategory: (category) => {
+        dispatch({ type: 'UPDATE_CATEGORY', category })
+        persist(dbUpsertCategory(category))
+      },
+      removeCategory: (id) => {
+        dispatch({ type: 'REMOVE_CATEGORY', id })
+        persist(dbDeleteCategory(id))
+      },
+      addBadge: (badge) => {
+        const full: Badge = { ...badge, id: newId('b'), earned: false }
+        dispatch({ type: 'ADD_BADGE', badge: full })
+        persist(dbUpsertBadge(full, Date.now()))
+      },
+      updateBadge: (badge) => {
+        dispatch({ type: 'UPDATE_BADGE', badge })
+        persist(dbUpsertBadge(badge))
+      },
+      removeBadge: (id) => {
+        dispatch({ type: 'REMOVE_BADGE', id })
+        persist(dbDeleteBadge(id))
       },
       setCurrentUser: (id) => dispatch({ type: 'SET_CURRENT_USER', id }),
     }

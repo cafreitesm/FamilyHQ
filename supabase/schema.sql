@@ -19,6 +19,7 @@ drop table if exists events       cascade;
 drop table if exists rewards      cascade;
 drop table if exists badges       cascade;
 drop table if exists alerts       cascade;
+drop table if exists categories   cascade;
 drop table if exists integrations cascade;
 drop table if exists households    cascade;
 
@@ -80,12 +81,23 @@ create table rewards (
 
 create table badges (
   household_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
-  id       text not null,
-  label    text not null,
-  emoji    text not null,
-  gradient text[] not null,
-  earned   boolean not null default false,
-  sort     int not null default 100,
+  id        text not null,
+  label     text not null,
+  emoji     text not null,
+  gradient  text[] not null,
+  threshold int not null default 0,   -- puntos para desbloquearla (ponderación)
+  sort      int not null default 100,
+  primary key (household_id, id)
+);
+
+-- Categorías editables por hogar; cada una otorga 'points' a sus tareas.
+create table categories (
+  household_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  id     text not null,
+  label  text not null,
+  color  text not null,
+  points int not null default 1,
+  sort   int not null default 100,
   primary key (household_id, id)
 );
 
@@ -126,7 +138,7 @@ create policy "household_own" on households
 do $$
 declare t text;
 begin
-  foreach t in array array['members','tasks','events','rewards','badges','alerts','integrations']
+  foreach t in array array['members','tasks','events','rewards','badges','categories','alerts','integrations']
   loop
     execute format('alter table %I enable row level security;', t);
     execute format('drop policy if exists "familyhq_auth" on %I;', t);
@@ -161,33 +173,12 @@ begin
     (hid, hid::text, oname, upper(left(oname, 2)), '#7C5CFF', 'adulto', null, 0)
   on conflict do nothing;
 
-  insert into members (household_id, id, name, initials, color, role, age, sort) values
-    (hid,'adolfo',     'Adolfo',     'Ad', '#4C8DFF', 'adulto', null, 1),
-    (hid,'karina',     'Karina',     'Ka', '#FF5C8A', 'adulto', null, 2),
-    (hid,'antonella',  'Antonella',  'An', '#B57BFF', 'nino',   9,    3),
-    (hid,'alessandro', 'Alessandro', 'Al', '#2DD4A7', 'nino',   7,    4)
-  on conflict do nothing;
-
-  insert into tasks (household_id, id, title, category, points, assignees, done, date, time) values
-    (hid,'t1','Limpiar cocina','hogar',4,'{karina}',false,'2025-06-13','18:00'),
-    (hid,'t2','Poner la lavadora','hogar',2,'{adolfo}',false,'2025-06-13',null),
-    (hid,'t3','Hacer los deberes','colegio',2,'{antonella}',false,'2025-06-13','17:00'),
-    (hid,'t4','Ordenar habitación','hogar',1,'{alessandro}',false,'2025-06-13',null),
-    (hid,'t5','Sacar la basura','hogar',1,'{adolfo}',false,'2025-06-13','20:00'),
-    (hid,'t6','Preparar desayuno','hogar',3,'{karina}',true,'2025-06-13','08:00'),
-    (hid,'t7','Pasear al perro','hogar',2,'{alessandro}',true,'2025-06-13','09:00'),
-    (hid,'t8','Tender la ropa','hogar',2,'{adolfo}',true,'2025-06-13',null)
-  on conflict do nothing;
-
-  insert into events (household_id, id, title, category, date, time, all_day, assignees, detail) values
-    (hid,'e1','Cole — entrada','colegio','2025-06-13','08:00',false,'{antonella,alessandro}','Colegio · School'),
-    (hid,'e2','Reunión de trabajo','actividad','2025-06-13','09:30',false,'{adolfo}','09:30–10:30'),
-    (hid,'e3','Comida en familia','hogar','2025-06-13','13:00',false,'{adolfo,karina,antonella,alessandro}','Hogar · Todos'),
-    (hid,'e4','Pediatra — Antonella','salud','2025-06-13','16:30',false,'{antonella,karina}','Salud · Centro médico'),
-    (hid,'e5','Fútbol — Alessandro','actividad','2025-06-13','18:00',false,'{alessandro}','Actividad · Polideportivo'),
-    (hid,'e6','Cumpleaños de la abuela','cumpleanos','2025-06-14','17:00',false,'{}','Cumpleaños'),
-    (hid,'e7','Dentista — Adolfo','salud','2025-06-16','09:00',false,'{adolfo}','Salud'),
-    (hid,'e8','Excursión del colegio','colegio','2025-06-18',null,true,'{antonella,alessandro}','Todo el día')
+  insert into categories (household_id, id, label, color, points, sort) values
+    (hid,'colegio',   'Colegio',    '#F4A23B', 2, 1),
+    (hid,'salud',     'Salud',      '#FF5A5A', 2, 2),
+    (hid,'hogar',     'Hogar',      '#2DD4A7', 2, 3),
+    (hid,'cumpleanos','Cumpleaños', '#E879F9', 1, 4),
+    (hid,'actividad', 'Actividad',  '#4C8DFF', 1, 5)
   on conflict do nothing;
 
   insert into rewards (household_id, id, label, detail, emoji, cost) values
@@ -195,17 +186,11 @@ begin
     (hid,'r2','Elegir la cena','Tú decides el menú','🍕',30)
   on conflict do nothing;
 
-  insert into badges (household_id, id, label, emoji, gradient, earned, sort) values
-    (hid,'b1','Racha 7 días','🔥','{#F4A23B,#FF5C8A}',true,1),
-    (hid,'b2','Madrugadora','⭐','{#2DD4A7,#4C8DFF}',true,2),
-    (hid,'b3','Deberes pro','📚','{#B57BFF,#7C5CFF}',true,3),
-    (hid,'b4','Chef junior','👨‍🍳','{#E1E3EB,#E1E3EB}',false,4),
-    (hid,'b5','100 puntos','💯','{#E1E3EB,#E1E3EB}',false,5),
-    (hid,'b6','Súper ayudante','🦸','{#E1E3EB,#E1E3EB}',false,6)
-  on conflict do nothing;
-
-  insert into alerts (household_id, id, title, detail) values
-    (hid,'a1','Renovar pasaporte de Antonella','Aviso importante · vence en 5 días')
+  insert into badges (household_id, id, label, emoji, gradient, threshold, sort) values
+    (hid,'b1','Primeros 10',   '🔥','{#F4A23B,#FF5C8A}', 10,  1),
+    (hid,'b2','Racha 25',      '⭐','{#2DD4A7,#4C8DFF}', 25,  2),
+    (hid,'b3','Medio centenar','📚','{#B57BFF,#7C5CFF}', 50,  3),
+    (hid,'b4','100 puntos',    '💯','{#FF8A5C,#C44FD0}', 100, 4)
   on conflict do nothing;
 
   insert into integrations (household_id, id, connected, bot_token, chat_id, notify) values

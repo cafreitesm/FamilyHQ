@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useStore } from '../../data/store'
-import { CATEGORIES, TODAY } from '../../data/constants'
+import { TODAY } from '../../data/constants'
 import type { Category } from '../../data/types'
 import { CloseIcon } from '../../ui/Icon'
 import { useToast } from '../../ui/Toast'
@@ -14,7 +14,7 @@ export function AddEntryModal({
   onClose: () => void
   initialKind?: Kind
 }) {
-  const { addTask, addEvent, members } = useStore()
+  const { addTask, addEvent, members, categories, categoryById } = useStore()
   const toast = useToast()
   const uid = useId()
   const titleRef = useRef<HTMLInputElement>(null)
@@ -22,8 +22,7 @@ export function AddEntryModal({
   const [kind, setKind] = useState<Kind>(initialKind)
   const [title, setTitle] = useState('')
   const [assignees, setAssignees] = useState<string[]>([members[0]?.id].filter(Boolean) as string[])
-  const [category, setCategory] = useState<Category>('hogar')
-  const [points, setPoints] = useState(1)
+  const [category, setCategory] = useState<Category>(categories[0]?.id ?? '')
   const [date, setDate] = useState(TODAY)
   const [time, setTime] = useState('')
   const [allDay, setAllDay] = useState(false)
@@ -51,7 +50,7 @@ export function AddEntryModal({
         setError('Asigna la tarea a alguien')
         return
       }
-      addTask({ title: title.trim(), category, points, assignees, date, time: time || undefined })
+      addTask({ title: title.trim(), category, assignees, date, time: time || undefined })
       toast.show(`Tarea creada: ${title.trim()}`)
     } else {
       addEvent({
@@ -61,7 +60,7 @@ export function AddEntryModal({
         time: allDay ? undefined : time || undefined,
         allDay: allDay || undefined,
         assignees,
-        detail: CATEGORIES[category].label,
+        detail: categoryById(category).label,
       })
       toast.show(`Evento añadido: ${title.trim()}`)
     }
@@ -138,14 +137,15 @@ export function AddEntryModal({
           <div>
             <label className="field-label" htmlFor={`${uid}-cat`}>Categoría</label>
             <select id={`${uid}-cat`} className="field-select" value={category} onChange={(e) => setCategory(e.target.value as Category)}>
-              {Object.values(CATEGORIES).map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+              {categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
             </select>
           </div>
           {kind === 'tarea' ? (
             <div>
-              <label className="field-label" htmlFor={`${uid}-pts`}>Puntos</label>
-              <input id={`${uid}-pts`} className="field-input" type="number" inputMode="numeric" min={1} max={10}
-                value={points} onChange={(e) => setPoints(Math.max(1, Math.min(10, Number(e.target.value) || 1)))} />
+              <span className="field-label">Puntos</span>
+              <div className="field-input" style={{ display: 'flex', alignItems: 'center', color: 'var(--text-muted)', background: '#F6F7F9' }}>
+                {categoryById(category).points} {categoryById(category).points === 1 ? 'punto' : 'puntos'} · según categoría
+              </div>
             </div>
           ) : (
             <div>

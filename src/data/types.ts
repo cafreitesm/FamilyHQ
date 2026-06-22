@@ -9,12 +9,15 @@ export interface Member {
   age?: number
 }
 
-export type Category = 'colegio' | 'salud' | 'hogar' | 'cumpleanos' | 'actividad'
+/** id de categoría (libre: las categorías son editables por el usuario). */
+export type Category = string
 
 export interface CategoryMeta {
   id: Category
   label: string
   color: string
+  /** puntos que otorga una tarea de esta categoría */
+  points: number
 }
 
 export interface Task {
@@ -56,6 +59,9 @@ export interface Badge {
   label: string
   emoji: string
   gradient: [string, string]
+  /** puntos necesarios para desbloquearla (ponderación) */
+  threshold: number
+  /** calculado por miembro: puntos del miembro ≥ threshold */
   earned: boolean
 }
 

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../../data/store'
-import { CATEGORIES, TODAY } from '../../data/constants'
+import { TODAY } from '../../data/constants'
 
 const YEAR = 2025
 const MONTH = 5 // June (0-based)
@@ -9,7 +9,7 @@ const iso = (y: number, m: number, d: number) =>
   `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
 
 export function Calendario() {
-  const { events } = useStore()
+  const { events, categoryById } = useStore()
   const [selected, setSelected] = useState(TODAY)
 
   const eventsByDate = useMemo(() => {
@@ -78,7 +78,7 @@ export function Calendario() {
                     {dots.length > 0 && (
                       <span className="m-cal-dots">
                         {dots.map((cat) => (
-                          <span key={cat} className="m-cal-dot" style={{ background: CATEGORIES[cat as keyof typeof CATEGORIES].color, bottom: -7 }} />
+                          <span key={cat} className="m-cal-dot" style={{ background: categoryById(cat).color, bottom: -7 }} />
                         ))}
                       </span>
                     )}
@@ -87,7 +87,7 @@ export function Calendario() {
                   <>
                     {c.day}
                     {dots.length > 0 && (
-                      <span className="m-cal-dot" style={{ position: 'absolute', left: '50%', bottom: 2, transform: 'translateX(-50%)', background: CATEGORIES[dots[0] as keyof typeof CATEGORIES].color }} />
+                      <span className="m-cal-dot" style={{ position: 'absolute', left: '50%', bottom: 2, transform: 'translateX(-50%)', background: categoryById(dots[0]).color }} />
                     )}
                   </>
                 )}
@@ -103,14 +103,15 @@ export function Calendario() {
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {agenda.map((e) => {
-          const color = CATEGORIES[e.category].color
+          const cat = categoryById(e.category)
+          const color = cat.color
           return (
             <div className="m-row" key={e.id}>
               <div className="m-time m-num" style={{ color }}>{e.allDay ? '—' : e.time}</div>
               <div className="m-row-bar" style={{ height: 30, width: 3, background: color }} />
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 14, fontWeight: 700 }}>{e.title}</div>
-                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{e.detail ?? CATEGORIES[e.category].label}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{e.detail ?? cat.label}</div>
               </div>
             </div>
           )

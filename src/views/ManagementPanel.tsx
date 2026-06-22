@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { useStore } from '../data/store'
 import { useAuth } from '../data/auth'
-import type { Member, Role } from '../data/types'
+import type { Member, Role, CategoryMeta, Badge } from '../data/types'
 import { Avatar } from '../ui/Avatar'
 import { BackIcon, CloseIcon } from '../ui/Icon'
 import { PencilIcon, TrashIcon, PlusUserIcon, TelegramIcon } from '../ui/extra-icons'
@@ -10,7 +10,7 @@ import { notifyTelegram } from '../data/telegram'
 import { browserPermission, requestBrowserPermission, showBrowserNotification, browserNotifyAvailable } from '../ui/notifications'
 import './management.css'
 
-type Tab = 'perfiles' | 'integraciones'
+type Tab = 'perfiles' | 'categorias' | 'integraciones'
 
 const ROLE_LABEL: Record<Role, string> = { adulto: 'Adulto', nino: 'Niño/a', invitado: 'Invitado' }
 const SWATCHES = ['#4C8DFF', '#FF5C8A', '#B57BFF', '#2DD4A7', '#F4A23B', '#FF5A5A', '#E879F9', '#22B8CF', '#FFB020', '#7C5CFF']
@@ -37,10 +37,11 @@ export function ManagementPanel({ onClose }: { onClose: () => void }) {
       <div className="mg-body">
         <div className="segmented" role="group" aria-label="Sección" style={{ marginBottom: 20 }}>
           <button type="button" aria-pressed={tab === 'perfiles'} onClick={() => setTab('perfiles')}>Perfiles</button>
+          <button type="button" aria-pressed={tab === 'categorias'} onClick={() => setTab('categorias')}>Categorías</button>
           <button type="button" aria-pressed={tab === 'integraciones'} onClick={() => setTab('integraciones')}>Integraciones</button>
         </div>
 
-        {tab === 'perfiles' ? <Perfiles /> : <Integraciones />}
+        {tab === 'perfiles' ? <Perfiles /> : tab === 'categorias' ? <CategoriasYBadges /> : <Integraciones />}
 
         {session && (
           <div style={{ marginTop: 28, paddingTop: 20, borderTop: '1px solid var(--line)' }}>
@@ -211,6 +212,210 @@ function MemberEditModal({ member, onClose }: { member: Member | null; onClose: 
         </div>
 
         <button type="submit" className="btn-primary pressable">{member ? 'Guardar cambios' : 'Crear perfil'}</button>
+      </form>
+    </div>
+  )
+}
+
+function CategoriasYBadges() {
+  const { categories, removeCategory, badges, removeBadge } = useStore()
+  const toast = useToast()
+  const [editCat, setEditCat] = useState<CategoryMeta | 'new' | null>(null)
+  const [editBadge, setEditBadge] = useState<Badge | 'new' | null>(null)
+
+  const onDeleteCat = (c: CategoryMeta) => {
+    if (window.confirm(`¿Eliminar la categoría "${c.label}"? Las tareas existentes la conservarán.`)) {
+      removeCategory(c.id)
+      toast.show(`Categoría eliminada: ${c.label}`)
+    }
+  }
+  const onDeleteBadge = (b: Badge) => {
+    if (window.confirm(`¿Eliminar la insignia "${b.label}"?`)) {
+      removeBadge(b.id)
+      toast.show(`Insignia eliminada: ${b.label}`)
+    }
+  }
+
+  return (
+    <>
+      <div className="mg-section-title">Categorías · {categories.length}</div>
+      <div className="field-help" style={{ marginTop: -4, marginBottom: 12 }}>
+        Los puntos de cada tarea se asignan automáticamente según su categoría.
+      </div>
+      <button type="button" className="mg-add-btn pressable" onClick={() => setEditCat('new')}>
+        <PlusUserIcon size={20} /> Añadir categoría
+      </button>
+      {categories.map((c) => (
+        <div className="mg-member" key={c.id}>
+          <span aria-hidden style={{ width: 34, height: 34, borderRadius: 10, background: c.color, flexShrink: 0 }} />
+          <div style={{ flex: 1 }}>
+            <div className="mg-member-name">{c.label}</div>
+            <div className="mg-member-meta">{c.points} {c.points === 1 ? 'punto' : 'puntos'} por tarea</div>
+          </div>
+          <div className="mg-row-actions">
+            <button type="button" className="mg-row-btn pressable" aria-label={`Editar ${c.label}`} onClick={() => setEditCat(c)}><PencilIcon size={18} /></button>
+            <button type="button" className="mg-row-btn danger pressable" aria-label={`Eliminar ${c.label}`} onClick={() => onDeleteCat(c)}><TrashIcon size={18} /></button>
+          </div>
+        </div>
+      ))}
+
+      <div className="mg-section-title" style={{ marginTop: 26 }}>Insignias · {badges.length}</div>
+      <div className="field-help" style={{ marginTop: -4, marginBottom: 12 }}>
+        Cada insignia se desbloquea al alcanzar sus puntos (ponderación) en la semana.
+      </div>
+      <button type="button" className="mg-add-btn pressable" onClick={() => setEditBadge('new')}>
+        <PlusUserIcon size={20} /> Añadir insignia
+      </button>
+      {badges.map((b) => (
+        <div className="mg-member" key={b.id}>
+          <span aria-hidden style={{ width: 34, height: 34, borderRadius: '50%', background: `linear-gradient(135deg,${b.gradient[0]},${b.gradient[1]})`, display: 'grid', placeContent: 'center', fontSize: 17, flexShrink: 0 }}>{b.emoji}</span>
+          <div style={{ flex: 1 }}>
+            <div className="mg-member-name">{b.label}</div>
+            <div className="mg-member-meta">{b.threshold} puntos</div>
+          </div>
+          <div className="mg-row-actions">
+            <button type="button" className="mg-row-btn pressable" aria-label={`Editar ${b.label}`} onClick={() => setEditBadge(b)}><PencilIcon size={18} /></button>
+            <button type="button" className="mg-row-btn danger pressable" aria-label={`Eliminar ${b.label}`} onClick={() => onDeleteBadge(b)}><TrashIcon size={18} /></button>
+          </div>
+        </div>
+      ))}
+
+      {editCat && <CategoryEditModal category={editCat === 'new' ? null : editCat} onClose={() => setEditCat(null)} />}
+      {editBadge && <BadgeEditModal badge={editBadge === 'new' ? null : editBadge} onClose={() => setEditBadge(null)} />}
+    </>
+  )
+}
+
+function CategoryEditModal({ category, onClose }: { category: CategoryMeta | null; onClose: () => void }) {
+  const { addCategory, updateCategory } = useStore()
+  const toast = useToast()
+  const uid = useId()
+  const [label, setLabel] = useState(category?.label ?? '')
+  const [color, setColor] = useState(category?.color ?? SWATCHES[0])
+  const [points, setPoints] = useState<string>(category ? String(category.points) : '2')
+  const [error, setError] = useState('')
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!label.trim()) { setError('Escribe un nombre'); return }
+    const pts = Math.max(0, Math.min(99, Number(points) || 0))
+    if (category) {
+      updateCategory({ ...category, label: label.trim(), color, points: pts })
+      toast.show(`Categoría actualizada: ${label.trim()}`)
+    } else {
+      addCategory({ label: label.trim(), color, points: pts })
+      toast.show(`Categoría creada: ${label.trim()}`)
+    }
+    onClose()
+  }
+
+  return (
+    <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <form className="sheet" role="dialog" aria-modal="true" aria-labelledby={`${uid}-h`} onSubmit={submit} onMouseDown={(e) => e.stopPropagation()}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
+          <h2 id={`${uid}-h`} style={{ fontSize: 20, fontWeight: 800, margin: 0 }}>{category ? 'Editar categoría' : 'Nueva categoría'}</h2>
+          <button type="button" className="pressable" aria-label="Cerrar" onClick={onClose} style={{ width: 44, height: 44, borderRadius: 12, display: 'grid', placeContent: 'center', color: 'var(--text-faint)', background: '#F0F1F4' }}>
+            <CloseIcon size={20} />
+          </button>
+        </div>
+
+        <div style={{ marginBottom: 16 }}>
+          <label className="field-label" htmlFor={`${uid}-l`}>Nombre *</label>
+          <input id={`${uid}-l`} className="field-input" value={label} autoFocus
+            onChange={(e) => { setLabel(e.target.value); if (error) setError('') }}
+            aria-invalid={!!error} aria-describedby={error ? `${uid}-e` : undefined} />
+          {error && <div className="field-error" id={`${uid}-e`} role="alert">{error}</div>}
+        </div>
+
+        <div style={{ marginBottom: 16 }}>
+          <label className="field-label" htmlFor={`${uid}-p`}>Puntos por tarea</label>
+          <input id={`${uid}-p`} className="field-input" type="number" inputMode="numeric" min={0} max={99}
+            value={points} onChange={(e) => setPoints(e.target.value)} style={{ maxWidth: 140 }} />
+        </div>
+
+        <div style={{ marginBottom: 24 }}>
+          <span className="field-label">Color</span>
+          <div className="mg-swatches">
+            {SWATCHES.map((c) => (
+              <button key={c} type="button" className="mg-swatch pressable" aria-pressed={color === c} aria-label={`Color ${c}`} onClick={() => setColor(c)} style={{ background: c }} />
+            ))}
+          </div>
+        </div>
+
+        <button type="submit" className="btn-primary pressable">{category ? 'Guardar cambios' : 'Crear categoría'}</button>
+      </form>
+    </div>
+  )
+}
+
+function BadgeEditModal({ badge, onClose }: { badge: Badge | null; onClose: () => void }) {
+  const { addBadge, updateBadge } = useStore()
+  const toast = useToast()
+  const uid = useId()
+  const [label, setLabel] = useState(badge?.label ?? '')
+  const [emoji, setEmoji] = useState(badge?.emoji ?? '🏅')
+  const [color, setColor] = useState(badge?.gradient[0] ?? SWATCHES[2])
+  const [threshold, setThreshold] = useState<string>(badge ? String(badge.threshold) : '50')
+  const [error, setError] = useState('')
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!label.trim()) { setError('Escribe un nombre'); return }
+    const th = Math.max(0, Math.min(9999, Number(threshold) || 0))
+    const gradient: [string, string] = [color, color]
+    if (badge) {
+      updateBadge({ ...badge, label: label.trim(), emoji: emoji.trim() || '🏅', gradient, threshold: th })
+      toast.show(`Insignia actualizada: ${label.trim()}`)
+    } else {
+      addBadge({ label: label.trim(), emoji: emoji.trim() || '🏅', gradient, threshold: th })
+      toast.show(`Insignia creada: ${label.trim()}`)
+    }
+    onClose()
+  }
+
+  return (
+    <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <form className="sheet" role="dialog" aria-modal="true" aria-labelledby={`${uid}-h`} onSubmit={submit} onMouseDown={(e) => e.stopPropagation()}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
+          <h2 id={`${uid}-h`} style={{ fontSize: 20, fontWeight: 800, margin: 0 }}>{badge ? 'Editar insignia' : 'Nueva insignia'}</h2>
+          <button type="button" className="pressable" aria-label="Cerrar" onClick={onClose} style={{ width: 44, height: 44, borderRadius: 12, display: 'grid', placeContent: 'center', color: 'var(--text-faint)', background: '#F0F1F4' }}>
+            <CloseIcon size={20} />
+          </button>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 18 }}>
+          <span aria-hidden style={{ width: 56, height: 56, borderRadius: '50%', background: `linear-gradient(135deg,${color},${color})`, display: 'grid', placeContent: 'center', fontSize: 26, flexShrink: 0 }}>{emoji || '🏅'}</span>
+          <div style={{ flex: 1 }}>
+            <label className="field-label" htmlFor={`${uid}-e2`}>Emoji</label>
+            <input id={`${uid}-e2`} className="field-input" value={emoji} maxLength={2}
+              onChange={(e) => setEmoji(e.target.value)} style={{ maxWidth: 90 }} />
+          </div>
+        </div>
+
+        <div style={{ marginBottom: 16 }}>
+          <label className="field-label" htmlFor={`${uid}-l`}>Nombre *</label>
+          <input id={`${uid}-l`} className="field-input" value={label}
+            onChange={(e) => { setLabel(e.target.value); if (error) setError('') }}
+            aria-invalid={!!error} aria-describedby={error ? `${uid}-er` : undefined} />
+          {error && <div className="field-error" id={`${uid}-er`} role="alert">{error}</div>}
+        </div>
+
+        <div style={{ marginBottom: 16 }}>
+          <label className="field-label" htmlFor={`${uid}-t`}>Puntos para desbloquear (ponderación)</label>
+          <input id={`${uid}-t`} className="field-input" type="number" inputMode="numeric" min={0} max={9999}
+            value={threshold} onChange={(e) => setThreshold(e.target.value)} style={{ maxWidth: 160 }} />
+        </div>
+
+        <div style={{ marginBottom: 24 }}>
+          <span className="field-label">Color</span>
+          <div className="mg-swatches">
+            {SWATCHES.map((c) => (
+              <button key={c} type="button" className="mg-swatch pressable" aria-pressed={color === c} aria-label={`Color ${c}`} onClick={() => setColor(c)} style={{ background: c }} />
+            ))}
+          </div>
+        </div>
+
+        <button type="submit" className="btn-primary pressable">{badge ? 'Guardar cambios' : 'Crear insignia'}</button>
       </form>
     </div>
   )

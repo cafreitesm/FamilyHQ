@@ -1,10 +1,10 @@
 import { useStore } from '../../data/store'
-import { CATEGORIES, TODAY } from '../../data/constants'
+import { TODAY } from '../../data/constants'
 import { Avatar } from '../../ui/Avatar'
 import { SettingsIcon } from '../../ui/Icon'
 
 export function Hoy({ onSeeTasks, onManage }: { onSeeTasks: () => void; onManage?: () => void }) {
-  const { tasks, events, balance, memberById, currentUserId, currentUser, familyName } = useStore()
+  const { tasks, events, balance, memberById, categoryById, currentUserId, currentUser, familyName } = useStore()
   const ME = currentUserId
 
   const myTasks = tasks.filter((t) => t.date === TODAY && t.assignees.includes(ME))
@@ -62,14 +62,15 @@ export function Hoy({ onSeeTasks, onManage }: { onSeeTasks: () => void; onManage
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 20 }}>
         {myEvents.map((e) => {
-          const color = CATEGORIES[e.category].color
+          const cat = categoryById(e.category)
+          const color = cat.color
           return (
             <div className="m-row" key={e.id}>
               <div className="m-row-bar" style={{ background: color }} />
               <div className="m-time m-num" style={{ color }}>{e.time}</div>
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 14, fontWeight: 700 }}>{e.title}</div>
-                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{e.detail ?? CATEGORIES[e.category].label}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{e.detail ?? cat.label}</div>
               </div>
             </div>
           )

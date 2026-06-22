@@ -6,6 +6,7 @@ import type {
   Badge,
   Alert,
   Member,
+  CategoryMeta,
   TelegramConfig,
 } from './types'
 
@@ -15,6 +16,7 @@ export interface Snapshot {
   events: CalendarEvent[]
   rewards: Reward[]
   badges: Badge[]
+  categories: CategoryMeta[]
   alerts: Alert[]
   telegram: TelegramConfig | null
   familyName: string
@@ -36,18 +38,19 @@ async function householdId(): Promise<string> {
 export async function fetchSnapshot(): Promise<Snapshot> {
   if (!supabase) throw new Error('Supabase not configured')
 
-  const [members, tasks, events, rewards, badges, alerts, integ, household] = await Promise.all([
+  const [members, tasks, events, rewards, badges, categories, alerts, integ, household] = await Promise.all([
     supabase.from('members').select('*').order('sort'),
     supabase.from('tasks').select('*').order('created_at'),
     supabase.from('events').select('*').order('date').order('time'),
     supabase.from('rewards').select('*'),
     supabase.from('badges').select('*').order('sort'),
+    supabase.from('categories').select('*').order('sort'),
     supabase.from('alerts').select('*'),
     supabase.from('integrations').select('*').eq('id', 'telegram').maybeSingle(),
     supabase.from('households').select('name').maybeSingle(),
   ])
 
-  const err = members.error || tasks.error || events.error || rewards.error || badges.error || alerts.error || integ.error || household.error
+  const err = members.error || tasks.error || events.error || rewards.error || badges.error || categories.error || alerts.error || integ.error || household.error
   if (err) throw err
 
   return {
@@ -67,7 +70,11 @@ export async function fetchSnapshot(): Promise<Snapshot> {
     })),
     badges: (badges.data ?? []).map((b): Badge => ({
       id: b.id, label: b.label, emoji: b.emoji,
-      gradient: [b.gradient?.[0] ?? '#E1E3EB', b.gradient?.[1] ?? '#E1E3EB'], earned: b.earned,
+      gradient: [b.gradient?.[0] ?? '#E1E3EB', b.gradient?.[1] ?? '#E1E3EB'],
+      threshold: b.threshold ?? 0, earned: false,
+    })),
+    categories: (categories.data ?? []).map((c): CategoryMeta => ({
+      id: c.id, label: c.label, color: c.color, points: c.points ?? 1,
     })),
     alerts: (alerts.data ?? []).map((a): Alert => ({ id: a.id, title: a.title, detail: a.detail })),
     familyName: household.data?.name ?? 'Mi familia',
@@ -122,6 +129,40 @@ export async function dbUpsertMember(m: Member, sort?: number) {
 export async function dbDeleteMember(id: string) {
   if (!supabase) return
   const { error } = await supabase.from('members').delete().eq('id', id)
+  if (error) throw error
+}
+
+export async function dbUpsertCategory(c: CategoryMeta, sort?: number) {
+  if (!supabase) return
+  const row: Record<string, unknown> = {
+    household_id: await householdId(),
+    id: c.id, label: c.label, color: c.color, points: c.points,
+  }
+  if (sort != null) row.sort = sort
+  const { error } = await supabase.from('categories').upsert(row, { onConflict: 'household_id,id' })
+  if (error) throw error
+}
+
+export async function dbDeleteCategory(id: string) {
+  if (!supabase) return
+  const { error } = await supabase.from('categories').delete().eq('id', id)
+  if (error) throw error
+}
+
+export async function dbUpsertBadge(b: Badge, sort?: number) {
+  if (!supabase) return
+  const row: Record<string, unknown> = {
+    household_id: await householdId(),
+    id: b.id, label: b.label, emoji: b.emoji, gradient: b.gradient, threshold: b.threshold,
+  }
+  if (sort != null) row.sort = sort
+  const { error } = await supabase.from('badges').upsert(row, { onConflict: 'household_id,id' })
+  if (error) throw error
+}
+
+export async function dbDeleteBadge(id: string) {
+  if (!supabase) return
+  const { error } = await supabase.from('badges').delete().eq('id', id)
   if (error) throw error
 }
 

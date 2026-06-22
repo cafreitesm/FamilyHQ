@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../data/store'
-import { CATEGORIES, TODAY } from '../data/constants'
+import { TODAY } from '../data/constants'
 import { AvatarStack, Avatar } from '../ui/Avatar'
 import { AlertIcon, SunIcon, PlusIcon, SettingsIcon } from '../ui/Icon'
 import { useToast } from '../ui/Toast'
@@ -11,7 +11,7 @@ import './dashboard.css'
 const DOW = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB']
 
 export function DashboardTablet() {
-  const { tasks, events, alerts, balance, toggleTask, members, memberById, isAdmin, familyName } = useStore()
+  const { tasks, events, alerts, balance, toggleTask, members, memberById, categoryById, isAdmin, familyName } = useStore()
   const toast = useToast()
   const [adding, setAdding] = useState(false)
   const [managing, setManaging] = useState(false)
@@ -96,7 +96,7 @@ export function DashboardTablet() {
                 <div className="tl-time num" style={it.category === 'salud' ? { color: '#FF9B9B' } : undefined}>
                   {it.time}
                 </div>
-                <div className="tl-card" style={{ borderLeftColor: CATEGORIES[it.category].color }}>
+                <div className="tl-card" style={{ borderLeftColor: categoryById(it.category).color }}>
                   <div style={{ flex: 1 }}>
                     <div className="tl-title">{it.title}</div>
                     <div className="tl-detail">{it.detail}</div>
@@ -133,7 +133,7 @@ export function DashboardTablet() {
                     />
                     <div style={{ flex: 1 }}>
                       <div style={{ fontSize: 14, fontWeight: 600 }}>{t.title}</div>
-                      <div style={{ fontSize: 11, color: 'var(--d-muted)' }}>{CATEGORIES[t.category].label}</div>
+                      <div style={{ fontSize: 11, color: 'var(--d-muted)' }}>{categoryById(t.category).label}</div>
                     </div>
                     <span className="chip" style={{ color: m.color, background: `${m.color}24` }}>
                       {t.points} {t.points === 1 ? 'pt' : 'pts'}
@@ -214,8 +214,8 @@ export function DashboardTablet() {
                     </div>
                     <div style={{ flex: 1 }}>
                       <div style={{ fontSize: 14, fontWeight: 600 }}>{e.title}</div>
-                      <div style={{ fontSize: 12, color: CATEGORIES[e.category].color }}>
-                        {CATEGORIES[e.category].label} · {e.allDay ? 'Todo el día' : e.time}
+                      <div style={{ fontSize: 12, color: categoryById(e.category).color }}>
+                        {categoryById(e.category).label} · {e.allDay ? 'Todo el día' : e.time}
                       </div>
                     </div>
                   </div>

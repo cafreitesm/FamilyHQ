@@ -1,14 +1,12 @@
 import { useState } from 'react'
 import { useStore } from '../../data/store'
-import { CATEGORIES } from '../../data/constants'
 import { Avatar } from '../../ui/Avatar'
 import { useToast } from '../../ui/Toast'
 
 type Filter = 'pendientes' | 'completadas' | 'mias'
-const ME = 'karina'
 
 export function Tareas() {
-  const { tasks, balance, toggleTask, memberById } = useStore()
+  const { tasks, balance, toggleTask, memberById, categoryById, currentUserId: ME } = useStore()
   const toast = useToast()
   const [filter, setFilter] = useState<Filter>('pendientes')
 
@@ -67,7 +65,7 @@ export function Tareas() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
         {visible.map((t) => {
           const m = memberById(t.assignees[0])
-          const cat = CATEGORIES[t.category]
+          const cat = categoryById(t.category)
           return (
             <label className={`m-task pressable${t.done ? ' done' : ''}`} key={t.id}>
               <input
