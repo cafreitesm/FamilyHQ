@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import { supabase, isSupabaseEnabled } from './supabase'
+import { resetHouseholdCache } from './db'
 
 interface AuthValue {
   ready: boolean
@@ -9,7 +10,7 @@ interface AuthValue {
   /** Supabase configured but no active session → show login */
   needsAuth: boolean
   signIn: (email: string, password: string) => Promise<{ error?: string }>
-  signUp: (email: string, password: string, name: string, familyName: string) => Promise<{ error?: string }>
+  signUp: (email: string, password: string, name: string, familyName: string, familyId: string) => Promise<{ error?: string }>
   signOut: () => Promise<void>
 }
 
@@ -39,16 +40,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { error } = await supabase.auth.signInWithPassword({ email, password })
       return error ? { error: error.message } : {}
     },
-    signUp: async (email, password, name, familyName) => {
+    signUp: async (email, password, name, familyName, familyId) => {
       if (!supabase) return {}
       const { error } = await supabase.auth.signUp({
         email,
         password,
-        options: { data: { full_name: name, family_name: familyName } },
+        options: { data: { full_name: name, family_name: familyName, family_id: familyId } },
       })
       return error ? { error: error.message } : {}
     },
     signOut: async () => {
+      resetHouseholdCache()
       await supabase?.auth.signOut()
     },
   }

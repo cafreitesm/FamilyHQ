@@ -21,15 +21,39 @@ drop table if exists badges       cascade;
 drop table if exists alerts       cascade;
 drop table if exists categories   cascade;
 drop table if exists integrations cascade;
+drop table if exists household_users cascade;
 drop table if exists households    cascade;
 
+-- ---------- Hogares y membresía ----------
+-- Un hogar (familia) puede tener varios usuarios. id del hogar = uid del dueño.
+create table households (
+  id    uuid primary key references auth.users(id) on delete cascade,
+  name  text not null default 'Mi familia',
+  created_at timestamptz not null default now()
+);
+
+-- Membresía: un usuario pertenece a una familia (PK user_id → una sola).
+create table household_users (
+  household_id uuid not null references households(id) on delete cascade,
+  user_id      uuid not null references auth.users(id) on delete cascade,
+  joined_at    timestamptz not null default now(),
+  primary key (user_id)
+);
+
+-- Familia del usuario actual. security definer: lee household_users saltándose
+-- RLS para que las políticas que la usan no entren en recursión.
+create or replace function public.current_household() returns uuid
+language sql stable security definer set search_path = public as $$
+  select household_id from public.household_users where user_id = auth.uid()
+$$;
+grant execute on function public.current_household() to authenticated;
+
 -- ---------- Tablas ----------
--- household_id por defecto = auth.uid() (la cuenta autenticada que inserta).
--- PK compuesta (household_id, id): los ids ('t1', 'adolfo'…) son únicos POR hogar,
--- así dos hogares pueden tener el mismo id sin colisionar.
+-- household_id por defecto = familia del usuario (current_household()).
+-- PK compuesta (household_id, id): los ids ('t1', 'adolfo'…) son únicos POR hogar.
 
 create table members (
-  household_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  household_id uuid not null default public.current_household() references auth.users(id) on delete cascade,
   id        text not null,
   name      text not null,
   initials  text not null,
@@ -42,7 +66,7 @@ create table members (
 );
 
 create table tasks (
-  household_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  household_id uuid not null default public.current_household() references auth.users(id) on delete cascade,
   id        text not null,
   title     text not null,
   category  text not null,
@@ -56,7 +80,7 @@ create table tasks (
 );
 
 create table events (
-  household_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  household_id uuid not null default public.current_household() references auth.users(id) on delete cascade,
   id        text not null,
   title     text not null,
   category  text not null,
@@ -70,7 +94,7 @@ create table events (
 );
 
 create table rewards (
-  household_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  household_id uuid not null default public.current_household() references auth.users(id) on delete cascade,
   id     text not null,
   label  text not null,
   detail text not null,
@@ -80,7 +104,7 @@ create table rewards (
 );
 
 create table badges (
-  household_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  household_id uuid not null default public.current_household() references auth.users(id) on delete cascade,
   id        text not null,
   label     text not null,
   emoji     text not null,
@@ -92,7 +116,7 @@ create table badges (
 
 -- Categorías editables por hogar; cada una otorga 'points' a sus tareas.
 create table categories (
-  household_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  household_id uuid not null default public.current_household() references auth.users(id) on delete cascade,
   id     text not null,
   label  text not null,
   color  text not null,
@@ -102,7 +126,7 @@ create table categories (
 );
 
 create table alerts (
-  household_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  household_id uuid not null default public.current_household() references auth.users(id) on delete cascade,
   id     text not null,
   title  text not null,
   detail text not null,
@@ -110,7 +134,7 @@ create table alerts (
 );
 
 create table integrations (
-  household_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  household_id uuid not null default public.current_household() references auth.users(id) on delete cascade,
   id        text not null,             -- p.ej. 'telegram'
   connected boolean not null default false,
   bot_token text not null default '',
@@ -119,22 +143,8 @@ create table integrations (
   primary key (household_id, id)
 );
 
--- Un hogar por cuenta: id = auth.uid() (la cuenta dueña). Guarda el nombre de la familia.
-create table households (
-  id    uuid primary key references auth.users(id) on delete cascade,
-  name  text not null default 'Mi familia',
-  created_at timestamptz not null default now()
-);
-
-alter table households enable row level security;
-drop policy if exists "household_own" on households;
-create policy "household_own" on households
-  for all to authenticated
-  using (id = auth.uid())
-  with check (id = auth.uid());
-
 -- ---------- RLS ----------
--- Cada usuario autenticado solo accede a las filas de SU hogar (household_id = auth.uid()).
+-- Cada usuario accede solo a las filas de SU familia (household_id = current_household()).
 do $$
 declare t text;
 begin
@@ -143,14 +153,34 @@ begin
     execute format('alter table %I enable row level security;', t);
     execute format('drop policy if exists "familyhq_auth" on %I;', t);
     execute format('drop policy if exists "familyhq_all"  on %I;', t);
+    execute format('drop policy if exists "familyhq_own"  on %I;', t);
     execute format($f$
-      create policy "familyhq_own" on %I
+      create policy "familyhq_household" on %I
         for all to authenticated
-        using (household_id = auth.uid())
-        with check (household_id = auth.uid());
+        using (household_id = public.current_household())
+        with check (household_id = public.current_household());
     $f$, t);
   end loop;
 end $$;
+
+-- households: los miembros pueden leer su familia; solo el dueño la edita.
+alter table households enable row level security;
+drop policy if exists "household_own"  on households;
+drop policy if exists "household_read"  on households;
+drop policy if exists "household_write" on households;
+create policy "household_read"  on households for select to authenticated
+  using (id = public.current_household());
+create policy "household_write" on households for all to authenticated
+  using (id = auth.uid()) with check (id = auth.uid());
+
+-- household_users: cada uno ve su membresía; el dueño ve y expulsa a los suyos.
+alter table household_users enable row level security;
+drop policy if exists "hu_read"   on household_users;
+drop policy if exists "hu_delete" on household_users;
+create policy "hu_read"   on household_users for select to authenticated
+  using (user_id = auth.uid() or household_id = auth.uid());
+create policy "hu_delete" on household_users for delete to authenticated
+  using (household_id = auth.uid());
 
 -- ---------- Siembra por hogar ----------
 -- Rellena un hogar (hid) con su nombre de familia, el perfil del dueño y datos demo.
@@ -166,6 +196,10 @@ declare
 begin
   insert into households (id, name)
     values (hid, coalesce(nullif(trim(fam_name), ''), 'Mi familia'))
+  on conflict do nothing;
+
+  -- El dueño es el primer miembro de su propia familia.
+  insert into household_users (household_id, user_id) values (hid, hid)
   on conflict do nothing;
 
   -- Perfil del adulto que registró la cuenta (sort 0 → aparece primero).
@@ -206,12 +240,31 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  fam   uuid;
+  uname text := coalesce(nullif(new.raw_user_meta_data->>'full_name', ''), split_part(new.email, '@', 1));
 begin
-  perform public.seed_household(
-    new.id,
-    coalesce(new.raw_user_meta_data->>'full_name', split_part(new.email, '@', 1)),
-    coalesce(new.raw_user_meta_data->>'family_name', 'Mi familia')
-  );
+  begin
+    fam := nullif(new.raw_user_meta_data->>'family_id', '')::uuid;
+  exception when others then
+    fam := null;
+  end;
+
+  if fam is not null and exists (select 1 from public.households where id = fam) then
+    -- UNIRSE a una familia existente: membresía + perfil de miembro (sin datos demo).
+    insert into public.household_users (household_id, user_id) values (fam, new.id)
+    on conflict do nothing;
+    insert into public.members (household_id, id, name, initials, color, role, sort)
+      values (fam, new.id::text, uname, upper(left(uname, 2)), '#4C8DFF', 'adulto', 50)
+    on conflict do nothing;
+  else
+    -- CREAR una familia nueva con datos por defecto.
+    perform public.seed_household(
+      new.id,
+      uname,
+      coalesce(new.raw_user_meta_data->>'family_name', 'Mi familia')
+    );
+  end if;
   return new;
 end $$;
 

@@ -59,12 +59,13 @@ export function ManagementPanel({ onClose }: { onClose: () => void }) {
 }
 
 function Perfiles() {
-  const { members, removeMember, familyName, setFamilyName } = useStore()
+  const { members, removeMember, familyName, setFamilyName, familyId, currentUserId } = useStore()
   const toast = useToast()
   const [editing, setEditing] = useState<Member | 'new' | null>(null)
   const [fam, setFam] = useState(familyName)
 
   const onDelete = (m: Member) => {
+    if (m.id === currentUserId) { toast.show('No puedes eliminar tu propio perfil'); return }
     if (window.confirm(`¿Eliminar el perfil de ${m.name}? Esta acción no se puede deshacer.`)) {
       removeMember(m.id)
       toast.show(`Perfil eliminado: ${m.name}`)
@@ -78,6 +79,11 @@ function Perfiles() {
     toast.show('Nombre de familia actualizado')
   }
 
+  const copyId = async () => {
+    try { await navigator.clipboard.writeText(familyId); toast.show('ID de familia copiado') }
+    catch { toast.show('No se pudo copiar') }
+  }
+
   return (
     <>
       <div className="mg-section-title">Nombre de la familia</div>
@@ -88,6 +94,22 @@ function Perfiles() {
           Guardar
         </button>
       </div>
+
+      {familyId && (
+        <>
+          <div className="mg-section-title">Invitar a la familia</div>
+          <div className="field-help" style={{ marginTop: -4, marginBottom: 10 }}>
+            Comparte este ID. Al registrarse, la otra persona elige “Unirme” y lo pega.
+          </div>
+          <div style={{ display: 'flex', gap: 8, marginBottom: 22 }}>
+            <input className="field-input" readOnly value={familyId} aria-label="ID de la familia"
+              onFocus={(e) => e.currentTarget.select()} style={{ flex: 1, fontFamily: 'monospace', fontSize: 12 }} />
+            <button type="button" className="btn-primary pressable" style={{ width: 'auto', padding: '0 18px' }} onClick={copyId}>
+              Copiar
+            </button>
+          </div>
+        </>
+      )}
 
       <div className="mg-section-title">Miembros de la familia · {members.length}</div>
       <button type="button" className="mg-add-btn pressable" onClick={() => setEditing('new')}>

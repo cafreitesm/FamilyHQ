@@ -20,18 +20,27 @@ export interface Snapshot {
   alerts: Alert[]
   telegram: TelegramConfig | null
   familyName: string
+  familyId: string
 }
 
 const DEFAULT_NOTIFY: TelegramConfig['notify'] = {
   events: true, tasks: true, overdue: true, dailySummary: true, weeklySummary: false,
 }
 
-/** id del hogar actual = id de la cuenta autenticada (lectura local, sin red). */
+/** id de la familia del usuario actual (puede diferir de su uid si se unió a otra). */
+let _household: string | null = null
 async function householdId(): Promise<string> {
-  const { data } = await supabase!.auth.getSession()
-  const id = data.session?.user.id
-  if (!id) throw new Error('No hay sesión activa')
-  return id
+  if (_household) return _household
+  const { data, error } = await supabase!.rpc('current_household')
+  if (error) throw error
+  if (!data) throw new Error('El usuario no pertenece a ninguna familia')
+  _household = data as string
+  return _household
+}
+
+/** Limpia la familia cacheada (al cerrar sesión / cambiar de usuario). */
+export function resetHouseholdCache() {
+  _household = null
 }
 
 /** Load the full state from Supabase. Throws if any query fails. */
@@ -47,7 +56,7 @@ export async function fetchSnapshot(): Promise<Snapshot> {
     supabase.from('categories').select('*').order('sort'),
     supabase.from('alerts').select('*'),
     supabase.from('integrations').select('*').eq('id', 'telegram').maybeSingle(),
-    supabase.from('households').select('name').maybeSingle(),
+    supabase.from('households').select('id,name').maybeSingle(),
   ])
 
   const err = members.error || tasks.error || events.error || rewards.error || badges.error || categories.error || alerts.error || integ.error || household.error
@@ -78,6 +87,7 @@ export async function fetchSnapshot(): Promise<Snapshot> {
     })),
     alerts: (alerts.data ?? []).map((a): Alert => ({ id: a.id, title: a.title, detail: a.detail })),
     familyName: household.data?.name ?? 'Mi familia',
+    familyId: household.data?.id ?? '',
     telegram: integ.data
       ? {
           connected: integ.data.connected,
@@ -130,6 +140,8 @@ export async function dbDeleteMember(id: string) {
   if (!supabase) return
   const { error } = await supabase.from('members').delete().eq('id', id)
   if (error) throw error
+  // Si el miembro era un usuario real, quítale también la membresía (lo expulsa).
+  await supabase.from('household_users').delete().eq('user_id', id)
 }
 
 export async function dbUpsertCategory(c: CategoryMeta, sort?: number) {

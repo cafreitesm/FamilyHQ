@@ -58,6 +58,7 @@ interface State {
   alerts: Alert[]
   telegram: TelegramConfig
   familyName: string
+  familyId: string
   currentUserId: string
   status: Status
 }
@@ -98,6 +99,7 @@ const initialState: State = {
   alerts: SEED_ALERTS,
   telegram: DEFAULT_TELEGRAM,
   familyName: 'Mi familia',
+  familyId: '',
   currentUserId: MEMBERS[0]?.id ?? '',
   status: isSupabaseEnabled ? 'loading' : 'seed',
 }
@@ -117,6 +119,7 @@ function reducer(state: State, action: Action): State {
         categories: s.categories.length ? s.categories : state.categories,
         telegram: s.telegram ?? state.telegram,
         familyName: s.familyName,
+        familyId: s.familyId,
         status: 'ready',
       }
     }

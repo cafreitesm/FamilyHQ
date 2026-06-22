@@ -5,8 +5,10 @@ import { BrandLogo, FamilyHQWordmark } from '../ui/Icon'
 export function Login() {
   const { signIn, signUp } = useAuth()
   const [mode, setMode] = useState<'in' | 'up'>('in')
+  const [signupKind, setSignupKind] = useState<'create' | 'join'>('create')
   const [name, setName] = useState('')
   const [familyName, setFamilyName] = useState('')
+  const [familyId, setFamilyId] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -21,14 +23,18 @@ export function Login() {
       setError('Introduce email y contraseña')
       return
     }
-    if (mode === 'up' && !name.trim()) {
-      setError('Escribe tu nombre')
-      return
+    if (mode === 'up') {
+      if (!name.trim()) { setError('Escribe tu nombre'); return }
+      if (signupKind === 'join' && !familyId.trim()) { setError('Pega el ID de la familia'); return }
     }
     setBusy(true)
     const res = mode === 'in'
       ? await signIn(email.trim(), password)
-      : await signUp(email.trim(), password, name.trim(), familyName.trim())
+      : await signUp(
+          email.trim(), password, name.trim(),
+          signupKind === 'create' ? familyName.trim() : '',
+          signupKind === 'join' ? familyId.trim() : '',
+        )
     setBusy(false)
     if (res.error) setError(res.error)
     else if (mode === 'up') setInfo('Cuenta creada. Revisa tu email para confirmar y luego inicia sesión.')
@@ -58,16 +64,29 @@ export function Login() {
 
         {mode === 'up' && (
           <>
+            <div className="segmented" role="group" aria-label="Tipo de cuenta" style={{ marginBottom: 14 }}>
+              <button type="button" aria-pressed={signupKind === 'create'} onClick={() => { setSignupKind('create'); setError('') }}>Crear familia</button>
+              <button type="button" aria-pressed={signupKind === 'join'} onClick={() => { setSignupKind('join'); setError('') }}>Unirme</button>
+            </div>
             <div style={{ marginBottom: 14 }}>
               <label className="field-label" htmlFor="lg-name">Tu nombre</label>
               <input id="lg-name" className="field-input" type="text" autoComplete="name"
                 value={name} onChange={(e) => setName(e.target.value)} placeholder="Adolfo" />
             </div>
-            <div style={{ marginBottom: 14 }}>
-              <label className="field-label" htmlFor="lg-family">Nombre de la familia</label>
-              <input id="lg-family" className="field-input" type="text" autoComplete="off"
-                value={familyName} onChange={(e) => setFamilyName(e.target.value)} placeholder="Familia Freites" />
-            </div>
+            {signupKind === 'create' ? (
+              <div style={{ marginBottom: 14 }}>
+                <label className="field-label" htmlFor="lg-family">Nombre de la familia</label>
+                <input id="lg-family" className="field-input" type="text" autoComplete="off"
+                  value={familyName} onChange={(e) => setFamilyName(e.target.value)} placeholder="Familia Freites" />
+              </div>
+            ) : (
+              <div style={{ marginBottom: 14 }}>
+                <label className="field-label" htmlFor="lg-fid">ID de la familia</label>
+                <input id="lg-fid" className="field-input" type="text" autoComplete="off"
+                  value={familyId} onChange={(e) => setFamilyId(e.target.value)} placeholder="Pega el ID que te compartieron" />
+                <div className="field-help">Pídeselo al administrador de tu familia (Gestión → ID de la familia).</div>
+              </div>
+            )}
           </>
         )}
 
