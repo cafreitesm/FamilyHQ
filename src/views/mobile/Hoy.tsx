@@ -1,20 +1,19 @@
 import { useStore } from '../../data/store'
 import { TODAY } from '../../data/constants'
-import { Avatar } from '../../ui/Avatar'
+import { Avatar, AvatarStack } from '../../ui/Avatar'
 import { SettingsIcon } from '../../ui/Icon'
 
 export function Hoy({ onSeeTasks, onManage }: { onSeeTasks: () => void; onManage?: () => void }) {
-  const { tasks, events, balance, memberById, categoryById, currentUserId, currentUser, familyName } = useStore()
+  const { tasks, balance, toggleTask, memberById, categoryById, currentUserId, currentUser, familyName } = useStore()
   const ME = currentUserId
 
-  const myTasks = tasks.filter((t) => t.date === TODAY && t.assignees.includes(ME))
-  const myDone = myTasks.filter((t) => t.done)
-  const remainingPts = myTasks.filter((t) => !t.done).reduce((s, t) => s + t.points, 0)
-  const pct = myTasks.length ? Math.round((myDone.length / myTasks.length) * 100) : 0
-
-  const myEvents = events
-    .filter((e) => e.date === TODAY && e.assignees.includes(ME))
-    .sort((a, b) => (b.time ?? '').localeCompare(a.time ?? ''))
+  // Toda la familia, no solo el usuario actual.
+  const todayTasks = tasks
+    .filter((t) => t.date === TODAY)
+    .sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''))
+  const doneCount = todayTasks.filter((t) => t.done).length
+  const remainingPts = todayTasks.filter((t) => !t.done).reduce((s, t) => s + t.points, 0)
+  const pct = todayTasks.length ? Math.round((doneCount / todayTasks.length) * 100) : 0
 
   return (
     <>
@@ -39,10 +38,10 @@ export function Hoy({ onSeeTasks, onManage }: { onSeeTasks: () => void; onManage
           <div>
             <div style={{ fontSize: 13, opacity: 0.9, fontWeight: 600 }}>Hoy te toca</div>
             <div className="m-num" style={{ fontSize: 34, fontWeight: 800, lineHeight: 1.05, marginTop: 4 }}>
-              {myTasks.length} {myTasks.length === 1 ? 'tarea' : 'tareas'}
+              {todayTasks.length} {todayTasks.length === 1 ? 'tarea' : 'tareas'}
             </div>
             <div style={{ fontSize: 13, opacity: 0.92, marginTop: 4 }}>
-              {myDone.length} hechas · {remainingPts} pts por ganar
+              {doneCount} hechas · {remainingPts} pts por ganar
             </div>
           </div>
           <div
@@ -57,24 +56,29 @@ export function Hoy({ onSeeTasks, onManage }: { onSeeTasks: () => void; onManage
       </section>
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-        <span className="m-section-title">Mi día</span>
+        <span className="m-section-title">Tareas de hoy</span>
         <button type="button" className="m-link pressable" onClick={onSeeTasks}>Ver todo</button>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 20 }}>
-        {myEvents.map((e) => {
-          const cat = categoryById(e.category)
+        {todayTasks.map((t) => {
+          const cat = categoryById(t.category)
           const color = cat.color
           return (
-            <div className="m-row" key={e.id}>
+            <button type="button" className={`m-row pressable${t.done ? ' done' : ''}`} key={t.id}
+              onClick={() => toggleTask(t.id)} style={{ textAlign: 'left', width: '100%' }}
+              aria-pressed={t.done} aria-label={`${t.done ? 'Marcar pendiente' : 'Completar'}: ${t.title}`}>
               <div className="m-row-bar" style={{ background: color }} />
-              <div className="m-time m-num" style={{ color }}>{e.time}</div>
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 14, fontWeight: 700 }}>{e.title}</div>
-                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{e.detail ?? cat.label}</div>
+                <div style={{ fontSize: 14, fontWeight: 700, textDecoration: t.done ? 'line-through' : undefined, opacity: t.done ? 0.6 : 1 }}>{t.title}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{cat.label} · {t.points} pts</div>
               </div>
-            </div>
+              {t.assignees.length > 0 && <AvatarStack ids={t.assignees} size={26} ring="#fff" />}
+            </button>
           )
         })}
+        {todayTasks.length === 0 && (
+          <p className="m-link" style={{ textAlign: 'center', padding: '16px 0' }}>No hay tareas para hoy</p>
+        )}
       </div>
 
       <section className="m-card" style={{ padding: 18 }}>

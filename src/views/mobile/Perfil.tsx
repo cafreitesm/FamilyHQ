@@ -43,16 +43,18 @@ export function Perfil() {
               <div style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 600 }}>Puntos esta semana</div>
               <div className="m-num" style={{ fontSize: 40, fontWeight: 800, lineHeight: 1, color: 'var(--c-antonella)', marginTop: 4 }}>{pts}</div>
             </div>
-            <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 600 }}>Próxima recompensa</div>
-              <div style={{ fontSize: 14, fontWeight: 700, marginTop: 4 }}>{next.label} {next.emoji}</div>
-            </div>
+            {next && (
+              <div style={{ textAlign: 'right' }}>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 600 }}>Próxima recompensa</div>
+                <div style={{ fontSize: 14, fontWeight: 700, marginTop: 4 }}>{next.label} {next.emoji}</div>
+              </div>
+            )}
           </div>
           <div style={{ height: 10, borderRadius: 99, background: '#EFEAFB', overflow: 'hidden' }}>
             <div className="m-bar-fill" style={{ height: '100%', width: `${pct}%`, background: 'linear-gradient(90deg,#B57BFF,#FF5C8A)' }} />
           </div>
           <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 8 }}>
-            Te faltan <b style={{ color: 'var(--text)' }}>{missing} pts</b> para desbloquearla
+            {next ? <>Te faltan <b style={{ color: 'var(--text)' }}>{missing} pts</b> para desbloquearla</> : 'Crea recompensas en Gestión → Recompensas'}
           </div>
         </section>
 
