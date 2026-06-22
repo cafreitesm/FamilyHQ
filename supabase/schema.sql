@@ -252,21 +252,18 @@ begin
     fam := null;
   end;
 
-  if fam is not null and exists (select 1 from public.households where id = fam) then
-    -- UNIRSE a una familia existente: membresía + perfil de miembro (sin datos demo).
-    insert into public.household_users (household_id, user_id) values (fam, new.id)
-    on conflict do nothing;
-    insert into public.members (household_id, id, name, initials, color, role, sort)
-      values (fam, new.id::text, uname, upper(left(uname, 2)), '#4C8DFF', 'adulto', 50)
-    on conflict do nothing;
-  else
-    -- CREAR una familia nueva con datos por defecto.
-    perform public.seed_household(
-      new.id,
-      uname,
-      coalesce(new.raw_user_meta_data->>'family_name', 'Mi familia')
-    );
+  -- Solo se permite el alta con un ID de familia válido (no se crean familias en el registro).
+  if fam is null or not exists (select 1 from public.households where id = fam) then
+    raise exception 'Necesitas un ID de familia válido para registrarte';
   end if;
+
+  -- UNIRSE a la familia existente: membresía + perfil de miembro (sin datos demo).
+  insert into public.household_users (household_id, user_id) values (fam, new.id)
+  on conflict do nothing;
+  insert into public.members (household_id, id, name, initials, color, role, sort)
+    values (fam, new.id::text, uname, upper(left(uname, 2)), '#4C8DFF', 'adulto', 50)
+  on conflict do nothing;
+
   return new;
 end $$;
 
