@@ -1,15 +1,15 @@
 import { useStore } from '../../data/store'
 import { LockIcon } from '../../ui/extra-icons'
 
-const ME = 'antonella'
+const ROLE_LABEL = { adulto: 'Adulto', nino: 'Niño/a', invitado: 'Invitado' } as const
 
 export function Perfil() {
-  const { pointsByMember, rewards, badges, memberById } = useStore()
-  const m = memberById(ME)
-  const pts = pointsByMember[ME] ?? 0
+  const { pointsByMember, rewards, badges, currentUser, currentUserId, familyName } = useStore()
+  const m = currentUser
+  const pts = pointsByMember[currentUserId] ?? 0
   const next = rewards[0]
-  const pct = Math.min(100, Math.round((pts / next.cost) * 100))
-  const missing = Math.max(0, next.cost - pts)
+  const pct = next ? Math.min(100, Math.round((pts / next.cost) * 100)) : 0
+  const missing = next ? Math.max(0, next.cost - pts) : 0
 
   return (
     <>
@@ -25,8 +25,8 @@ export function Perfil() {
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: -0.4 }}>{m.name}</div>
             <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
-              <span className="m-profile-tag">Niña · {m.age} años</span>
-              <span className="m-profile-tag">Nivel 4</span>
+              <span className="m-profile-tag">{ROLE_LABEL[m.role]}{m.age != null ? ` · ${m.age} años` : ''}</span>
+              <span className="m-profile-tag">{familyName}</span>
             </div>
           </div>
         </div>

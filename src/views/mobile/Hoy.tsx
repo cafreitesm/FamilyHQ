@@ -3,10 +3,9 @@ import { CATEGORIES, TODAY } from '../../data/constants'
 import { Avatar } from '../../ui/Avatar'
 import { SettingsIcon } from '../../ui/Icon'
 
-const ME = 'karina'
-
 export function Hoy({ onSeeTasks, onManage }: { onSeeTasks: () => void; onManage?: () => void }) {
-  const { tasks, events, balance, memberById } = useStore()
+  const { tasks, events, balance, memberById, currentUserId, currentUser, familyName } = useStore()
+  const ME = currentUserId
 
   const myTasks = tasks.filter((t) => t.date === TODAY && t.assignees.includes(ME))
   const myDone = myTasks.filter((t) => t.done)
@@ -21,8 +20,8 @@ export function Hoy({ onSeeTasks, onManage }: { onSeeTasks: () => void; onManage
     <>
       <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
         <div>
-          <div style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 600 }}>Viernes, 13 jun</div>
-          <h1 className="m-h1">Hola, Karina</h1>
+          <div style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 600 }}>{familyName}</div>
+          <h1 className="m-h1">Hola, {currentUser.name}</h1>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {onManage && (

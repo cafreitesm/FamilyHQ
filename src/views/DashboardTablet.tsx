@@ -11,7 +11,7 @@ import './dashboard.css'
 const DOW = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB']
 
 export function DashboardTablet() {
-  const { tasks, events, alerts, balance, toggleTask, members, memberById, isAdmin } = useStore()
+  const { tasks, events, alerts, balance, toggleTask, members, memberById, isAdmin, familyName } = useStore()
   const toast = useToast()
   const [adding, setAdding] = useState(false)
   const [managing, setManaging] = useState(false)
@@ -52,7 +52,7 @@ export function DashboardTablet() {
             <span className="dash-live-dot" />
             <span>En directo · Sincronizado</span>
           </div>
-          <h1 className="dash-greeting">Buenos días, familia</h1>
+          <h1 className="dash-greeting">Buenos días, {familyName}</h1>
           <p className="dash-date">Viernes, 13 de junio · Friday</p>
         </div>
         <div className="dash-header-right">

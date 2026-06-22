@@ -58,9 +58,10 @@ export function ManagementPanel({ onClose }: { onClose: () => void }) {
 }
 
 function Perfiles() {
-  const { members, removeMember } = useStore()
+  const { members, removeMember, familyName, setFamilyName } = useStore()
   const toast = useToast()
   const [editing, setEditing] = useState<Member | 'new' | null>(null)
+  const [fam, setFam] = useState(familyName)
 
   const onDelete = (m: Member) => {
     if (window.confirm(`¿Eliminar el perfil de ${m.name}? Esta acción no se puede deshacer.`)) {
@@ -69,8 +70,24 @@ function Perfiles() {
     }
   }
 
+  const saveFamily = () => {
+    const v = fam.trim()
+    if (!v || v === familyName) return
+    setFamilyName(v)
+    toast.show('Nombre de familia actualizado')
+  }
+
   return (
     <>
+      <div className="mg-section-title">Nombre de la familia</div>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 22 }}>
+        <input className="field-input" value={fam} onChange={(e) => setFam(e.target.value)}
+          onBlur={saveFamily} placeholder="Familia Freites" style={{ flex: 1 }} aria-label="Nombre de la familia" />
+        <button type="button" className="btn-primary pressable" style={{ width: 'auto', padding: '0 18px' }} onClick={saveFamily}>
+          Guardar
+        </button>
+      </div>
+
       <div className="mg-section-title">Miembros de la familia · {members.length}</div>
       <button type="button" className="mg-add-btn pressable" onClick={() => setEditing('new')}>
         <PlusUserIcon size={20} /> Añadir perfil

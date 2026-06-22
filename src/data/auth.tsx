@@ -9,7 +9,7 @@ interface AuthValue {
   /** Supabase configured but no active session → show login */
   needsAuth: boolean
   signIn: (email: string, password: string) => Promise<{ error?: string }>
-  signUp: (email: string, password: string) => Promise<{ error?: string }>
+  signUp: (email: string, password: string, name: string, familyName: string) => Promise<{ error?: string }>
   signOut: () => Promise<void>
 }
 
@@ -39,9 +39,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { error } = await supabase.auth.signInWithPassword({ email, password })
       return error ? { error: error.message } : {}
     },
-    signUp: async (email, password) => {
+    signUp: async (email, password, name, familyName) => {
       if (!supabase) return {}
-      const { error } = await supabase.auth.signUp({ email, password })
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { data: { full_name: name, family_name: familyName } },
+      })
       return error ? { error: error.message } : {}
     },
     signOut: async () => {

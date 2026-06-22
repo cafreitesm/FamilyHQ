@@ -25,6 +25,7 @@ import {
   WEEK_BASE_POINTS,
 } from './seed'
 import { isSupabaseEnabled } from './supabase'
+import { useAuth } from './auth'
 import { notifyTelegram } from './telegram'
 import { showBrowserNotification } from '../ui/notifications'
 import {
@@ -35,6 +36,8 @@ import {
   dbUpsertMember,
   dbDeleteMember,
   dbUpsertTelegram,
+  dbUpdateFamilyName,
+  dbEnsureOwner,
   type Snapshot,
 } from './db'
 
@@ -48,6 +51,7 @@ interface State {
   badges: Badge[]
   alerts: Alert[]
   telegram: TelegramConfig
+  familyName: string
   currentUserId: string
   status: Status
 }
@@ -62,6 +66,7 @@ type Action =
   | { type: 'UPDATE_MEMBER'; member: Member }
   | { type: 'REMOVE_MEMBER'; id: string }
   | { type: 'SET_TELEGRAM'; patch: Partial<TelegramConfig> }
+  | { type: 'SET_FAMILY_NAME'; name: string }
   | { type: 'SET_CURRENT_USER'; id: string }
 
 const DEFAULT_TELEGRAM: TelegramConfig = {
@@ -79,6 +84,7 @@ const initialState: State = {
   badges: SEED_BADGES,
   alerts: SEED_ALERTS,
   telegram: DEFAULT_TELEGRAM,
+  familyName: 'Mi familia',
   currentUserId: 'karina',
   status: isSupabaseEnabled ? 'loading' : 'seed',
 }
@@ -96,6 +102,7 @@ function reducer(state: State, action: Action): State {
         badges: s.badges,
         alerts: s.alerts,
         telegram: s.telegram ?? state.telegram,
+        familyName: s.familyName,
         status: 'ready',
       }
     }
@@ -115,6 +122,8 @@ function reducer(state: State, action: Action): State {
       return { ...state, members: state.members.filter((m) => m.id !== action.id) }
     case 'SET_TELEGRAM':
       return { ...state, telegram: { ...state.telegram, ...action.patch } }
+    case 'SET_FAMILY_NAME':
+      return { ...state, familyName: action.name }
     case 'SET_CURRENT_USER':
       return { ...state, currentUserId: action.id }
     default:
@@ -132,6 +141,13 @@ const PLACEHOLDER: Member = { id: '?', name: '—', initials: '?', color: '#B0B5
 const newId = (p: string) =>
   (globalThis.crypto?.randomUUID?.() ? `${p}_${crypto.randomUUID()}` : `${p}${Date.now()}`)
 
+function initialsFrom(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase()
+  const s = parts[0] ?? ''
+  return (s[0]?.toUpperCase() ?? '?') + (s[1]?.toLowerCase() ?? '')
+}
+
 const persist = (p: Promise<unknown>) =>
   p.catch((e) => console.error('[FamilyHQ] persistencia falló:', e))
 
@@ -144,6 +160,7 @@ interface StoreValue extends State {
   updateMember: (member: Member) => void
   removeMember: (id: string) => void
   setTelegram: (patch: Partial<TelegramConfig>) => void
+  setFamilyName: (name: string) => void
   setCurrentUser: (id: string) => void
   memberById: (id: string) => Member
   currentUser: Member
@@ -156,12 +173,24 @@ const StoreContext = createContext<StoreValue | null>(null)
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState)
+  const { user } = useAuth()
 
   useEffect(() => {
-    if (!isSupabaseEnabled) return
+    if (!isSupabaseEnabled || !user) return
     let alive = true
+    dispatch({ type: 'SET_CURRENT_USER', id: user.id })
     fetchSnapshot()
-      .then((snapshot) => alive && dispatch({ type: 'HYDRATE', snapshot }))
+      .then((snapshot) => {
+        if (!alive) return
+        dispatch({ type: 'HYDRATE', snapshot })
+        // Cuentas creadas antes del trigger: garantiza el perfil del dueño.
+        if (!snapshot.members.some((m) => m.id === user.id)) {
+          const name = (user.user_metadata?.full_name as string) || user.email?.split('@')[0] || 'Yo'
+          const owner: Member = { id: user.id, name, initials: initialsFrom(name), color: '#7C5CFF', role: 'adulto' }
+          dispatch({ type: 'ADD_MEMBER', member: owner })
+          persist(dbEnsureOwner(owner))
+        }
+      })
       .catch((e) => {
         console.error('[FamilyHQ] no se pudo cargar desde Supabase:', e)
         if (alive) dispatch({ type: 'SET_STATUS', status: 'error' })
@@ -169,7 +198,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => {
       alive = false
     }
-  }, [])
+  }, [user])
 
   const value = useMemo<StoreValue>(() => {
     const memberById = (id: string) => state.members.find((m) => m.id === id) ?? PLACEHOLDER
@@ -240,6 +269,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const next = { ...state.telegram, ...patch }
         dispatch({ type: 'SET_TELEGRAM', patch })
         persist(dbUpsertTelegram(next))
+      },
+      setFamilyName: (name) => {
+        dispatch({ type: 'SET_FAMILY_NAME', name })
+        persist(dbUpdateFamilyName(name))
       },
       setCurrentUser: (id) => dispatch({ type: 'SET_CURRENT_USER', id }),
     }

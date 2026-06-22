@@ -17,6 +17,7 @@ export interface Snapshot {
   badges: Badge[]
   alerts: Alert[]
   telegram: TelegramConfig | null
+  familyName: string
 }
 
 const DEFAULT_NOTIFY: TelegramConfig['notify'] = {
@@ -35,7 +36,7 @@ async function householdId(): Promise<string> {
 export async function fetchSnapshot(): Promise<Snapshot> {
   if (!supabase) throw new Error('Supabase not configured')
 
-  const [members, tasks, events, rewards, badges, alerts, integ] = await Promise.all([
+  const [members, tasks, events, rewards, badges, alerts, integ, household] = await Promise.all([
     supabase.from('members').select('*').order('sort'),
     supabase.from('tasks').select('*').order('created_at'),
     supabase.from('events').select('*').order('date').order('time'),
@@ -43,9 +44,10 @@ export async function fetchSnapshot(): Promise<Snapshot> {
     supabase.from('badges').select('*').order('sort'),
     supabase.from('alerts').select('*'),
     supabase.from('integrations').select('*').eq('id', 'telegram').maybeSingle(),
+    supabase.from('households').select('name').maybeSingle(),
   ])
 
-  const err = members.error || tasks.error || events.error || rewards.error || badges.error || alerts.error || integ.error
+  const err = members.error || tasks.error || events.error || rewards.error || badges.error || alerts.error || integ.error || household.error
   if (err) throw err
 
   return {
@@ -68,6 +70,7 @@ export async function fetchSnapshot(): Promise<Snapshot> {
       gradient: [b.gradient?.[0] ?? '#E1E3EB', b.gradient?.[1] ?? '#E1E3EB'], earned: b.earned,
     })),
     alerts: (alerts.data ?? []).map((a): Alert => ({ id: a.id, title: a.title, detail: a.detail })),
+    familyName: household.data?.name ?? 'Mi familia',
     telegram: integ.data
       ? {
           connected: integ.data.connected,
@@ -119,6 +122,26 @@ export async function dbUpsertMember(m: Member, sort?: number) {
 export async function dbDeleteMember(id: string) {
   if (!supabase) return
   const { error } = await supabase.from('members').delete().eq('id', id)
+  if (error) throw error
+}
+
+export async function dbUpdateFamilyName(name: string) {
+  if (!supabase) return
+  const { error } = await supabase.from('households').upsert(
+    { id: await householdId(), name },
+    { onConflict: 'id' },
+  )
+  if (error) throw error
+}
+
+/** Asegura que exista el perfil del dueño (cuentas creadas antes del trigger). */
+export async function dbEnsureOwner(m: Member) {
+  if (!supabase) return
+  const hid = await householdId()
+  const { error } = await supabase.from('members').upsert(
+    { household_id: hid, id: hid, name: m.name, initials: m.initials, color: m.color, role: m.role, sort: 0 },
+    { onConflict: 'household_id,id', ignoreDuplicates: true },
+  )
   if (error) throw error
 }
 

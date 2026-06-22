@@ -20,6 +20,7 @@ drop table if exists rewards      cascade;
 drop table if exists badges       cascade;
 drop table if exists alerts       cascade;
 drop table if exists integrations cascade;
+drop table if exists households    cascade;
 
 -- ---------- Tablas ----------
 -- household_id por defecto = auth.uid() (la cuenta autenticada que inserta).
@@ -106,6 +107,20 @@ create table integrations (
   primary key (household_id, id)
 );
 
+-- Un hogar por cuenta: id = auth.uid() (la cuenta dueña). Guarda el nombre de la familia.
+create table households (
+  id    uuid primary key references auth.users(id) on delete cascade,
+  name  text not null default 'Mi familia',
+  created_at timestamptz not null default now()
+);
+
+alter table households enable row level security;
+drop policy if exists "household_own" on households;
+create policy "household_own" on households
+  for all to authenticated
+  using (id = auth.uid())
+  with check (id = auth.uid());
+
 -- ---------- RLS ----------
 -- Cada usuario autenticado solo accede a las filas de SU hogar (household_id = auth.uid()).
 do $$
@@ -126,14 +141,26 @@ begin
 end $$;
 
 -- ---------- Siembra por hogar ----------
--- Rellena un hogar (hid) con los datos demo. Idempotente (on conflict do nothing).
-create or replace function public.seed_household(hid uuid)
+-- Rellena un hogar (hid) con su nombre de familia, el perfil del dueño y datos demo.
+-- Idempotente (on conflict do nothing).
+create or replace function public.seed_household(hid uuid, owner_name text, fam_name text)
 returns void
 language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  oname text := coalesce(nullif(trim(owner_name), ''), 'Yo');
 begin
+  insert into households (id, name)
+    values (hid, coalesce(nullif(trim(fam_name), ''), 'Mi familia'))
+  on conflict do nothing;
+
+  -- Perfil del adulto que registró la cuenta (sort 0 → aparece primero).
+  insert into members (household_id, id, name, initials, color, role, age, sort) values
+    (hid, hid::text, oname, upper(left(oname, 2)), '#7C5CFF', 'adulto', null, 0)
+  on conflict do nothing;
+
   insert into members (household_id, id, name, initials, color, role, age, sort) values
     (hid,'adolfo',     'Adolfo',     'Ad', '#4C8DFF', 'adulto', null, 1),
     (hid,'karina',     'Karina',     'Ka', '#FF5C8A', 'adulto', null, 2),
@@ -195,7 +222,11 @@ security definer
 set search_path = public
 as $$
 begin
-  perform public.seed_household(new.id);
+  perform public.seed_household(
+    new.id,
+    coalesce(new.raw_user_meta_data->>'full_name', split_part(new.email, '@', 1)),
+    coalesce(new.raw_user_meta_data->>'family_name', 'Mi familia')
+  );
   return new;
 end $$;
 

@@ -5,6 +5,8 @@ import { HouseLogoIcon } from '../ui/Icon'
 export function Login() {
   const { signIn, signUp } = useAuth()
   const [mode, setMode] = useState<'in' | 'up'>('in')
+  const [name, setName] = useState('')
+  const [familyName, setFamilyName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -19,8 +21,14 @@ export function Login() {
       setError('Introduce email y contraseña')
       return
     }
+    if (mode === 'up' && !name.trim()) {
+      setError('Escribe tu nombre')
+      return
+    }
     setBusy(true)
-    const res = mode === 'in' ? await signIn(email.trim(), password) : await signUp(email.trim(), password)
+    const res = mode === 'in'
+      ? await signIn(email.trim(), password)
+      : await signUp(email.trim(), password, name.trim(), familyName.trim())
     setBusy(false)
     if (res.error) setError(res.error)
     else if (mode === 'up') setInfo('Cuenta creada. Revisa tu email para confirmar y luego inicia sesión.')
@@ -49,6 +57,21 @@ export function Login() {
         <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 18px' }}>
           {mode === 'in' ? 'Inicia sesión' : 'Crea tu cuenta'}
         </h1>
+
+        {mode === 'up' && (
+          <>
+            <div style={{ marginBottom: 14 }}>
+              <label className="field-label" htmlFor="lg-name">Tu nombre</label>
+              <input id="lg-name" className="field-input" type="text" autoComplete="name"
+                value={name} onChange={(e) => setName(e.target.value)} placeholder="Adolfo" />
+            </div>
+            <div style={{ marginBottom: 14 }}>
+              <label className="field-label" htmlFor="lg-family">Nombre de la familia</label>
+              <input id="lg-family" className="field-input" type="text" autoComplete="off"
+                value={familyName} onChange={(e) => setFamilyName(e.target.value)} placeholder="Familia Freites" />
+            </div>
+          </>
+        )}
 
         <div style={{ marginBottom: 14 }}>
           <label className="field-label" htmlFor="lg-email">Email</label>
