@@ -62,6 +62,11 @@ export async function fetchSnapshot(): Promise<Snapshot> {
   const err = members.error || tasks.error || events.error || rewards.error || badges.error || categories.error || alerts.error || integ.error || household.error
   if (err) throw err
 
+  // ID de la familia: de households, o del household_id de cualquier fila cargada,
+  // o vía current_household() (cada fuente es independiente del RLS de households).
+  let familyId: string = household.data?.id ?? members.data?.[0]?.household_id ?? tasks.data?.[0]?.household_id ?? ''
+  if (!familyId) { try { familyId = await householdId() } catch { /* sin familia */ } }
+
   return {
     members: (members.data ?? []).map((m): Member => ({
       id: m.id, name: m.name, initials: m.initials, color: m.color, role: m.role,
@@ -89,7 +94,7 @@ export async function fetchSnapshot(): Promise<Snapshot> {
     })),
     alerts: (alerts.data ?? []).map((a): Alert => ({ id: a.id, title: a.title, detail: a.detail })),
     familyName: household.data?.name ?? 'Mi familia',
-    familyId: household.data?.id ?? '',
+    familyId,
     telegram: integ.data
       ? {
           connected: integ.data.connected,
