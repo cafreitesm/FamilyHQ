@@ -75,10 +75,12 @@ export async function fetchSnapshot(): Promise<Snapshot> {
     tasks: (tasks.data ?? []).map((t): Task => ({
       id: t.id, title: t.title, category: t.category, points: t.points,
       assignees: t.assignees ?? [], done: t.done, date: t.date, time: t.time ?? undefined,
+      repeat: t.repeat === 'daily' ? 'daily' : undefined, doneDates: t.done_dates ?? [],
     })),
     events: (events.data ?? []).map((e): CalendarEvent => ({
       id: e.id, title: e.title, category: e.category, date: e.date, time: e.time ?? undefined,
       allDay: e.all_day ?? undefined, assignees: e.assignees ?? [], detail: e.detail ?? undefined,
+      repeatDays: e.repeat_days ?? [],
     })),
     rewards: (rewards.data ?? []).map((r): Reward => ({
       id: r.id, label: r.label, detail: r.detail, emoji: r.emoji, cost: r.cost,
@@ -113,13 +115,16 @@ export async function dbInsertTask(t: Task) {
   const { error } = await supabase.from('tasks').insert({
     id: t.id, title: t.title, category: t.category, points: t.points,
     assignees: t.assignees, done: t.done, date: t.date, time: t.time ?? null,
+    repeat: t.repeat ?? null, done_dates: t.doneDates ?? [],
   })
   if (error) throw error
 }
 
-export async function dbSetTaskDone(id: string, done: boolean) {
+export async function dbSetTaskDone(id: string, done: boolean, doneDates?: string[]) {
   if (!supabase) return
-  const { error } = await supabase.from('tasks').update({ done }).eq('id', id)
+  const patch: Record<string, unknown> = { done }
+  if (doneDates) patch.done_dates = doneDates
+  const { error } = await supabase.from('tasks').update(patch).eq('id', id)
   if (error) throw error
 }
 
@@ -128,6 +133,7 @@ export async function dbInsertEvent(e: CalendarEvent) {
   const { error } = await supabase.from('events').insert({
     id: e.id, title: e.title, category: e.category, date: e.date, time: e.time ?? null,
     all_day: e.allDay ?? false, assignees: e.assignees, detail: e.detail ?? null,
+    repeat_days: e.repeatDays ?? [],
   })
   if (error) throw error
 }

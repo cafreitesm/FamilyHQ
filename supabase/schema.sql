@@ -76,6 +76,8 @@ create table tasks (
   done      boolean not null default false,
   date      date not null,
   time      text,
+  repeat      text,                       -- 'daily' = recurrente diaria
+  done_dates  date[] not null default '{}', -- días completados (tareas diarias)
   created_at timestamptz not null default now(),
   primary key (household_id, id)
 );
@@ -90,6 +92,7 @@ create table events (
   all_day   boolean not null default false,
   assignees text[] not null default '{}',
   detail    text,
+  repeat_days int[] not null default '{}', -- días de la semana recurrentes (0=Dom…6=Sáb)
   created_at timestamptz not null default now(),
   primary key (household_id, id)
 );

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useStore } from '../../data/store'
 import { TODAY } from '../../data/constants'
+import { WEEKDAYS } from '../../data/recurrence'
 import type { Category } from '../../data/types'
 import { CloseIcon } from '../../ui/Icon'
 import { useToast } from '../../ui/Toast'
@@ -26,6 +27,8 @@ export function AddEntryModal({
   const [date, setDate] = useState(TODAY)
   const [time, setTime] = useState('')
   const [allDay, setAllDay] = useState(false)
+  const [daily, setDaily] = useState(false)
+  const [repeatDays, setRepeatDays] = useState<number[]>([])
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -50,7 +53,7 @@ export function AddEntryModal({
         setError('Asigna la tarea a alguien')
         return
       }
-      addTask({ title: title.trim(), category, assignees, date, time: time || undefined })
+      addTask({ title: title.trim(), category, assignees, date, time: time || undefined, repeat: daily ? 'daily' : undefined })
       toast.show(`Tarea creada: ${title.trim()}`)
     } else {
       addEvent({
@@ -61,6 +64,7 @@ export function AddEntryModal({
         allDay: allDay || undefined,
         assignees,
         detail: categoryById(category).label,
+        repeatDays: repeatDays.length ? repeatDays : undefined,
       })
       toast.show(`Evento añadido: ${title.trim()}`)
     }
@@ -174,6 +178,36 @@ export function AddEntryModal({
             </div>
           )}
         </div>
+
+        {kind === 'tarea' ? (
+          <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 22 }}>
+            <input type="checkbox" className="checkbox" style={{ width: 22, height: 22, ['--cb-fill' as string]: '#2DD4A7' }}
+              checked={daily} onChange={(e) => setDaily(e.target.checked)} />
+            <span style={{ fontSize: 14, fontWeight: 600 }}>Repetir cada día</span>
+          </label>
+        ) : (
+          <div style={{ marginBottom: 22 }}>
+            <span className="field-label">Repetir (días de la semana)</span>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {WEEKDAYS.map((d) => {
+                const on = repeatDays.includes(d.value)
+                return (
+                  <button key={d.value} type="button" className="pressable" aria-pressed={on}
+                    onClick={() => setRepeatDays((r) => on ? r.filter((x) => x !== d.value) : [...r, d.value])}
+                    style={{
+                      width: 38, height: 38, borderRadius: 11, fontSize: 13, fontWeight: 700,
+                      border: `1.5px solid ${on ? '#B57BFF' : '#E1E3EB'}`,
+                      background: on ? 'rgba(181,123,255,.14)' : '#fff',
+                      color: on ? '#B57BFF' : 'var(--text-faint)',
+                    }}>
+                    {d.label}
+                  </button>
+                )
+              })}
+            </div>
+            <div className="field-help">Déjalo vacío para un evento puntual en la fecha elegida.</div>
+          </div>
+        )}
 
         <button type="submit" className="btn-primary pressable">
           {kind === 'tarea' ? 'Crear tarea' : 'Añadir al calendario'}

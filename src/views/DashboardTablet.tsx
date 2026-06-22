@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../data/store'
 import { TODAY } from '../data/constants'
+import { taskOccursOn, taskDoneOn, eventOccursOn } from '../data/recurrence'
 import { AvatarStack, Avatar } from '../ui/Avatar'
 import { AlertIcon, PlusIcon, SettingsIcon, FullscreenIcon, FullscreenExitIcon } from '../ui/Icon'
 import { useToast } from '../ui/Toast'
@@ -39,10 +40,10 @@ export function DashboardTablet({ view, onChangeView }: { view?: ViewMode; onCha
   const timeLabel = now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
 
   const todayEvents = events
-    .filter((e) => e.date === TODAY)
+    .filter((e) => eventOccursOn(e, TODAY))
     .sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''))
   const todayTasksTimeline = tasks
-    .filter((t) => t.date === TODAY && t.time)
+    .filter((t) => taskOccursOn(t, TODAY) && t.time)
     .map((t) => ({ time: t.time!, title: t.title, category: t.category, assignees: t.assignees, isTask: true }))
 
   const timeline = [
@@ -50,12 +51,12 @@ export function DashboardTablet({ view, onChangeView }: { view?: ViewMode; onCha
     ...todayTasksTimeline.map((t) => ({ ...t, detail: `Tarea · ${tasks.find((x) => x.title === t.title)?.points ?? ''} pt` })),
   ].sort((a, b) => a.time.localeCompare(b.time))
 
-  const pending = tasks.filter((t) => t.date === TODAY && !t.done)
-  const completed = tasks.filter((t) => t.date === TODAY && t.done)
+  const pending = tasks.filter((t) => taskOccursOn(t, TODAY) && !taskDoneOn(t, TODAY))
+  const completed = tasks.filter((t) => taskOccursOn(t, TODAY) && taskDoneOn(t, TODAY))
   const completedPoints = completed.reduce((s, t) => s + t.points, 0)
 
   const upcoming = events
-    .filter((e) => e.date > TODAY)
+    .filter((e) => !(e.repeatDays && e.repeatDays.length) && e.date > TODAY)
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, 3)
 
@@ -163,7 +164,7 @@ export function DashboardTablet({ view, onChangeView }: { view?: ViewMode; onCha
                       type="checkbox"
                       className="checkbox"
                       style={{ ['--cb-border' as string]: '#3A4763', ['--cb-check' as string]: '#0A0F1C' }}
-                      checked={t.done}
+                      checked={taskDoneOn(t, TODAY)}
                       onChange={() => onToggle(t.id, t.title, true)}
                       aria-label={`Completar ${t.title}`}
                     />
@@ -194,7 +195,7 @@ export function DashboardTablet({ view, onChangeView }: { view?: ViewMode; onCha
                     type="checkbox"
                     className="checkbox"
                     style={{ width: 20, height: 20, borderRadius: 6, ['--cb-fill' as string]: '#2DD4A7' }}
-                    checked={t.done}
+                    checked={taskDoneOn(t, TODAY)}
                     onChange={() => onToggle(t.id, t.title, false)}
                     aria-label={`Marcar ${t.title} como pendiente`}
                   />

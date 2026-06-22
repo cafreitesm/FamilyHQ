@@ -16,7 +16,8 @@ import type {
   CategoryMeta,
   TelegramConfig,
 } from './types'
-import { MEMBERS, DEFAULT_CATEGORIES } from './constants'
+import { MEMBERS, DEFAULT_CATEGORIES, TODAY } from './constants'
+import { taskDoneOn } from './recurrence'
 import {
   SEED_TASKS,
   SEED_EVENTS,
@@ -69,6 +70,7 @@ type Action =
   | { type: 'HYDRATE'; snapshot: Snapshot }
   | { type: 'SET_STATUS'; status: Status }
   | { type: 'TOGGLE_TASK'; id: string }
+  | { type: 'UPDATE_TASK'; task: Task }
   | { type: 'ADD_TASK'; task: Task }
   | { type: 'ADD_EVENT'; event: CalendarEvent }
   | { type: 'ADD_MEMBER'; member: Member }
@@ -132,6 +134,8 @@ function reducer(state: State, action: Action): State {
       return { ...state, status: action.status }
     case 'TOGGLE_TASK':
       return { ...state, tasks: state.tasks.map((t) => (t.id === action.id ? { ...t, done: !t.done } : t)) }
+    case 'UPDATE_TASK':
+      return { ...state, tasks: state.tasks.map((t) => (t.id === action.task.id ? action.task : t)) }
     case 'ADD_TASK':
       return { ...state, tasks: [action.task, ...state.tasks] }
     case 'ADD_EVENT':
@@ -263,7 +267,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
     const earnedToday: Record<string, number> = {}
     for (const t of state.tasks) {
-      if (!t.done) continue
+      if (!taskDoneOn(t, TODAY)) continue
       const share = t.points / Math.max(t.assignees.length, 1)
       for (const a of t.assignees) earnedToday[a] = (earnedToday[a] ?? 0) + share
     }
@@ -301,13 +305,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       balance,
       familyPoints,
       toggleTask: (id) => {
-        const next = !state.tasks.find((t) => t.id === id)?.done
-        dispatch({ type: 'TOGGLE_TASK', id })
-        persist(dbSetTaskDone(id, next))
+        const t = state.tasks.find((x) => x.id === id)
+        if (!t) return
+        if (t.repeat === 'daily') {
+          const has = (t.doneDates ?? []).includes(TODAY)
+          const doneDates = has ? (t.doneDates ?? []).filter((d) => d !== TODAY) : [...(t.doneDates ?? []), TODAY]
+          dispatch({ type: 'UPDATE_TASK', task: { ...t, doneDates } })
+          persist(dbSetTaskDone(id, false, doneDates))
+        } else {
+          dispatch({ type: 'TOGGLE_TASK', id })
+          persist(dbSetTaskDone(id, !t.done))
+        }
       },
       addTask: (task) => {
         const points = categoryById(task.category).points
-        const full: Task = { ...task, points, id: newId('t'), done: false }
+        const full: Task = { ...task, points, id: newId('t'), done: false, doneDates: task.repeat === 'daily' ? [] : undefined }
         dispatch({ type: 'ADD_TASK', task: full })
         persist(dbInsertTask(full))
         const who = full.assignees.map((id) => memberById(id).name).filter((n) => n !== '—').join(', ')

@@ -1,5 +1,6 @@
 import { useStore } from '../../data/store'
 import { TODAY } from '../../data/constants'
+import { taskOccursOn, taskDoneOn } from '../../data/recurrence'
 import { Avatar, AvatarStack } from '../../ui/Avatar'
 import { SettingsIcon } from '../../ui/Icon'
 
@@ -9,10 +10,10 @@ export function Hoy({ onSeeTasks, onManage }: { onSeeTasks: () => void; onManage
 
   // Toda la familia, no solo el usuario actual.
   const todayTasks = tasks
-    .filter((t) => t.date === TODAY)
+    .filter((t) => taskOccursOn(t, TODAY))
     .sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''))
-  const doneCount = todayTasks.filter((t) => t.done).length
-  const remainingPts = todayTasks.filter((t) => !t.done).reduce((s, t) => s + t.points, 0)
+  const doneCount = todayTasks.filter((t) => taskDoneOn(t, TODAY)).length
+  const remainingPts = todayTasks.filter((t) => !taskDoneOn(t, TODAY)).reduce((s, t) => s + t.points, 0)
   const pct = todayTasks.length ? Math.round((doneCount / todayTasks.length) * 100) : 0
 
   return (
@@ -63,13 +64,16 @@ export function Hoy({ onSeeTasks, onManage }: { onSeeTasks: () => void; onManage
         {todayTasks.map((t) => {
           const cat = categoryById(t.category)
           const color = cat.color
+          const done = taskDoneOn(t, TODAY)
           return (
-            <button type="button" className={`m-row pressable${t.done ? ' done' : ''}`} key={t.id}
+            <button type="button" className={`m-row pressable${done ? ' done' : ''}`} key={t.id}
               onClick={() => toggleTask(t.id)} style={{ textAlign: 'left', width: '100%' }}
-              aria-pressed={t.done} aria-label={`${t.done ? 'Marcar pendiente' : 'Completar'}: ${t.title}`}>
+              aria-pressed={done} aria-label={`${done ? 'Marcar pendiente' : 'Completar'}: ${t.title}`}>
               <div className="m-row-bar" style={{ background: color }} />
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 14, fontWeight: 700, textDecoration: t.done ? 'line-through' : undefined, opacity: t.done ? 0.6 : 1 }}>{t.title}</div>
+                <div style={{ fontSize: 14, fontWeight: 700, textDecoration: done ? 'line-through' : undefined, opacity: done ? 0.6 : 1 }}>
+                  {t.title}{t.repeat === 'daily' ? ' · cada día' : ''}
+                </div>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{cat.label} · {t.points} pts</div>
               </div>
               {t.assignees.length > 0 && <AvatarStack ids={t.assignees} size={26} ring="#fff" />}

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../../data/store'
 import { TODAY } from '../../data/constants'
+import { eventOccursOn } from '../../data/recurrence'
 
 const DOW_LABELS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 const iso = (y: number, m: number, d: number) =>
@@ -20,14 +21,13 @@ export function Calendario() {
       return { year: d.getFullYear(), month: d.getMonth() }
     })
 
-  const eventsByDate = useMemo(() => {
-    const map: Record<string, string[]> = {}
+  const catsOn = (d: string) => {
+    const set: string[] = []
     for (const e of events) {
-      const cats = (map[e.date] ??= [])
-      if (!cats.includes(e.category)) cats.push(e.category)
+      if (eventOccursOn(e, d) && !set.includes(e.category)) set.push(e.category)
     }
-    return map
-  }, [events])
+    return set
+  }
 
   const cells = useMemo(() => {
     const { year, month } = view
@@ -41,7 +41,7 @@ export function Calendario() {
   }, [view])
 
   const agenda = events
-    .filter((e) => e.date === selected)
+    .filter((e) => eventOccursOn(e, selected))
     .sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''))
 
   const selDate = new Date(selected + 'T00:00:00')
@@ -73,7 +73,7 @@ export function Calendario() {
         <div className="m-cal-grid">
           {cells.map((c, i) => {
             if (c.muted) return <div className="m-cal-cell muted" key={i}>{c.day}</div>
-            const dots = (eventsByDate[c.date!] ?? []).slice(0, 3)
+            const dots = catsOn(c.date!).slice(0, 3)
             const isSel = c.date === selected
             const isToday = c.date === TODAY
             return (

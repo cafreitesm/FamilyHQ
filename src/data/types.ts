@@ -30,10 +30,14 @@ export interface Task {
   /** member ids responsible */
   assignees: string[]
   done: boolean
-  /** ISO date (yyyy-mm-dd) the task is due */
+  /** ISO date (yyyy-mm-dd) the task is due (o fecha de inicio si es diaria) */
   date: string
   /** optional HH:mm */
   time?: string
+  /** 'daily' = se repite cada día */
+  repeat?: 'daily'
+  /** fechas ISO en que una tarea diaria se completó */
+  doneDates?: string[]
 }
 
 export interface CalendarEvent {
@@ -46,6 +50,8 @@ export interface CalendarEvent {
   allDay?: boolean
   assignees: string[]
   detail?: string
+  /** días de la semana recurrentes (0=Dom … 6=Sáb). Vacío/ausente = evento puntual. */
+  repeatDays?: number[]
 }
 
 /** A quién aplica la recompensa: a los puntos de toda la familia o de cada miembro. */
