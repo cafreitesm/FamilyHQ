@@ -27,14 +27,19 @@ const DEFAULT_NOTIFY: TelegramConfig['notify'] = {
   events: true, tasks: true, overdue: true, dailySummary: true, weeklySummary: false,
 }
 
-/** id de la familia del usuario actual (puede diferir de su uid si se unió a otra). */
+/** id de la familia del usuario actual (puede diferir de su uid si se unió a otra).
+ *  Se lee de household_users (RLS permite ver la propia membresía) — sin depender
+ *  de permisos especiales sobre la función current_household(). */
 let _household: string | null = null
 async function householdId(): Promise<string> {
   if (_household) return _household
-  const { data, error } = await supabase!.rpc('current_household')
+  const { data, error } = await supabase!
+    .from('household_users')
+    .select('household_id')
+    .maybeSingle()
   if (error) throw error
-  if (!data) throw new Error('El usuario no pertenece a ninguna familia')
-  _household = data as string
+  if (!data?.household_id) throw new Error('El usuario no pertenece a ninguna familia')
+  _household = data.household_id as string
   return _household
 }
 

@@ -29,3 +29,24 @@ export function eventOccursOn(e: CalendarEvent, dateISO: string): boolean {
     ? dateISO >= e.date && e.repeatDays.includes(weekdayOf(dateISO))
     : e.date === dateISO
 }
+
+/** Próximas ocurrencias (puntuales y recurrentes) a partir del día siguiente a `fromISO`. */
+export function upcomingOccurrences(
+  events: CalendarEvent[],
+  fromISO: string,
+  limit = 3,
+  horizonDays = 60,
+): { event: CalendarEvent; date: string }[] {
+  const out: { event: CalendarEvent; date: string }[] = []
+  const start = new Date(fromISO + 'T00:00:00')
+  for (let i = 1; i <= horizonDays && out.length < limit; i++) {
+    const d = new Date(start)
+    d.setDate(d.getDate() + i)
+    const iso = d.toLocaleDateString('en-CA')
+    for (const e of events) {
+      if (eventOccursOn(e, iso)) out.push({ event: e, date: iso })
+      if (out.length >= limit) break
+    }
+  }
+  return out
+}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../data/store'
 import { TODAY } from '../data/constants'
-import { taskOccursOn, taskDoneOn, eventOccursOn } from '../data/recurrence'
+import { taskOccursOn, taskDoneOn, eventOccursOn, upcomingOccurrences } from '../data/recurrence'
 import { AvatarStack, Avatar } from '../ui/Avatar'
 import { AlertIcon, PlusIcon, SettingsIcon, FullscreenIcon, FullscreenExitIcon } from '../ui/Icon'
 import { useToast } from '../ui/Toast'
@@ -55,10 +55,7 @@ export function DashboardTablet({ view, onChangeView }: { view?: ViewMode; onCha
   const completed = tasks.filter((t) => taskOccursOn(t, TODAY) && taskDoneOn(t, TODAY))
   const completedPoints = completed.reduce((s, t) => s + t.points, 0)
 
-  const upcoming = events
-    .filter((e) => !(e.repeatDays && e.repeatDays.length) && e.date > TODAY)
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(0, 3)
+  const upcoming = upcomingOccurrences(events, TODAY, 3)
 
   const onToggle = (id: string, title: string, willComplete: boolean) => {
     toggleTask(id)
@@ -169,7 +166,7 @@ export function DashboardTablet({ view, onChangeView }: { view?: ViewMode; onCha
                       aria-label={`Completar ${t.title}`}
                     />
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 14, fontWeight: 600 }}>{t.title}</div>
+                      <div className="task-title" style={{ fontSize: 14, fontWeight: 600 }}>{t.title}{t.repeat === 'daily' ? ' · cada día' : ''}</div>
                       <div style={{ fontSize: 11, color: 'var(--d-muted)' }}>{categoryById(t.category).label}</div>
                     </div>
                     <span className="chip" style={{ color: m.color, background: `${m.color}24` }}>
@@ -241,16 +238,16 @@ export function DashboardTablet({ view, onChangeView }: { view?: ViewMode; onCha
           <section className="card" style={{ flex: 1 }}>
             <h2 style={{ fontSize: 16, marginBottom: 14 }}>Próximos eventos</h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              {upcoming.map((e) => {
-                const d = new Date(e.date + 'T00:00:00')
+              {upcoming.map(({ event: e, date }) => {
+                const d = new Date(date + 'T00:00:00')
                 return (
-                  <div key={e.id} style={{ display: 'flex', alignItems: 'center', gap: 13 }}>
+                  <div key={`${e.id}-${date}`} style={{ display: 'flex', alignItems: 'center', gap: 13 }}>
                     <div className="date-chip">
                       <div style={{ fontSize: 11, color: 'var(--d-muted)', fontWeight: 600 }}>{DOW[d.getDay()]}</div>
                       <div className="num" style={{ fontSize: 18, fontWeight: 700 }}>{d.getDate()}</div>
                     </div>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 14, fontWeight: 600 }}>{e.title}</div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 14, fontWeight: 600 }}>{e.title}{e.repeatDays && e.repeatDays.length ? ' · cada semana' : ''}</div>
                       <div style={{ fontSize: 12, color: categoryById(e.category).color }}>
                         {categoryById(e.category).label} · {e.allDay ? 'Todo el día' : e.time}
                       </div>
@@ -258,6 +255,7 @@ export function DashboardTablet({ view, onChangeView }: { view?: ViewMode; onCha
                   </div>
                 )
               })}
+              {upcoming.length === 0 && <p className="empty">Sin eventos próximos</p>}
             </div>
           </section>
 
