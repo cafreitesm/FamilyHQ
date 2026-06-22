@@ -23,6 +23,14 @@ const DEFAULT_NOTIFY: TelegramConfig['notify'] = {
   events: true, tasks: true, overdue: true, dailySummary: true, weeklySummary: false,
 }
 
+/** id del hogar actual = id de la cuenta autenticada (lectura local, sin red). */
+async function householdId(): Promise<string> {
+  const { data } = await supabase!.auth.getSession()
+  const id = data.session?.user.id
+  if (!id) throw new Error('No hay sesión activa')
+  return id
+}
+
 /** Load the full state from Supabase. Throws if any query fails. */
 export async function fetchSnapshot(): Promise<Snapshot> {
   if (!supabase) throw new Error('Supabase not configured')
@@ -100,10 +108,11 @@ export async function dbInsertEvent(e: CalendarEvent) {
 export async function dbUpsertMember(m: Member, sort?: number) {
   if (!supabase) return
   const row: Record<string, unknown> = {
+    household_id: await householdId(),
     id: m.id, name: m.name, initials: m.initials, color: m.color, role: m.role, age: m.age ?? null,
   }
   if (sort != null) row.sort = sort
-  const { error } = await supabase.from('members').upsert(row)
+  const { error } = await supabase.from('members').upsert(row, { onConflict: 'household_id,id' })
   if (error) throw error
 }
 
@@ -116,7 +125,8 @@ export async function dbDeleteMember(id: string) {
 export async function dbUpsertTelegram(t: TelegramConfig) {
   if (!supabase) return
   const { error } = await supabase.from('integrations').upsert({
+    household_id: await householdId(),
     id: 'telegram', connected: t.connected, bot_token: t.botToken, chat_id: t.chatId, notify: t.notify,
-  })
+  }, { onConflict: 'household_id,id' })
   if (error) throw error
 }
