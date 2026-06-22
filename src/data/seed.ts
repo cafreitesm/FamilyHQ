@@ -8,8 +8,8 @@ export const WEEK_BASE_POINTS: Record<string, number> = {}
 export const SEED_EVENTS: CalendarEvent[] = []
 
 export const SEED_REWARDS: Reward[] = [
-  { id: 'r1', label: 'Noche de peli', detail: 'Eliges la película del viernes', emoji: '🎬', cost: 50 },
-  { id: 'r2', label: 'Elegir la cena', detail: 'Tú decides el menú', emoji: '🍕', cost: 30 },
+  { id: 'r1', label: 'Noche de peli', detail: 'Eliges la película del viernes', emoji: '🎬', cost: 50, scope: 'familia' },
+  { id: 'r2', label: 'Elegir la cena', detail: 'Tú decides el menú', emoji: '🍕', cost: 30, scope: 'miembro' },
 ]
 
 export const SEED_BADGES: Badge[] = [

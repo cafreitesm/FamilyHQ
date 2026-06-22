@@ -49,8 +49,8 @@ export function App() {
           No se pudo conectar con Supabase — mostrando datos locales. Revisa las variables de entorno.
         </div>
       )}
-      {resolved === 'tablet' ? <DashboardTablet /> : <MobileApp />}
-      {isWide && <ViewSwitch view={view} resolved={resolved} onChange={setView} />}
+      {resolved === 'tablet' ? <DashboardTablet view={view} onChangeView={setView} /> : <MobileApp />}
+      {isWide && resolved === 'mobile' && <ViewSwitch view={view} resolved={resolved} onChange={setView} />}
     </ToastProvider>
   )
 }

@@ -7,6 +7,8 @@ export interface Member {
   color: string
   role: Role
   age?: number
+  /** foto de perfil (data URL base64) */
+  photo?: string
 }
 
 /** id de categoría (libre: las categorías son editables por el usuario). */
@@ -46,12 +48,17 @@ export interface CalendarEvent {
   detail?: string
 }
 
+/** A quién aplica la recompensa: a los puntos de toda la familia o de cada miembro. */
+export type RewardScope = 'familia' | 'miembro'
+
 export interface Reward {
   id: string
   label: string
   detail: string
   emoji: string
+  /** puntos (semanales) necesarios para canjearla */
   cost: number
+  scope: RewardScope
 }
 
 export interface Badge {

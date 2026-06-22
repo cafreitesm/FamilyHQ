@@ -82,6 +82,17 @@ export const HouseLogoIcon = ({ size = 24, ...rest }: IconProps) => (
   </svg>
 )
 
+export const FullscreenIcon = ({ size, ...rest }: IconProps) => (
+  <Base size={size} {...rest}>
+    <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3" />
+  </Base>
+)
+export const FullscreenExitIcon = ({ size, ...rest }: IconProps) => (
+  <Base size={size} {...rest}>
+    <path d="M8 3v3a2 2 0 0 1-2 2H3M16 3v3a2 2 0 0 0 2 2h3M16 21v-3a2 2 0 0 1 2-2h3M8 21v-3a2 2 0 0 0-2-2H3" />
+  </Base>
+)
+
 /** Degradado de marca FamilyHQ (atardecer coral→magenta). */
 export const FAMILY_GRADIENT = 'linear-gradient(150deg,#FF8A5C 0%,#FF5C8A 55%,#C44FD0 100%)'
 

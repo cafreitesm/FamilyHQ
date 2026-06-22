@@ -20,6 +20,9 @@
 .dash-weather { display: flex; align-items: center; gap: 12px; background: #131C2E; border: 1px solid var(--d-line); border-radius: 18px; padding: 12px 18px; }
 .dash-iconbtn { width: 48px; height: 48px; border-radius: 14px; background: #131C2E; border: 1px solid var(--d-line); color: var(--d-text); display: grid; place-content: center; transition: background 0.15s; }
 .dash-iconbtn:hover { background: #1A2336; }
+.dash-viewswitch { display: flex; gap: 3px; margin-left: 6px; padding: 3px; background: #0C1322; border: 1px solid var(--d-line); border-radius: 12px; }
+.dash-viewswitch button { font-size: 11px; font-weight: 700; padding: 6px 9px; border-radius: 9px; color: var(--d-muted); }
+.dash-viewswitch button[aria-pressed="true"] { background: #2A3550; color: #fff; }
 
 /* grid */
 .dash-grid {

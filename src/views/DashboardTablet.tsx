@@ -1,20 +1,42 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useStore } from '../data/store'
 import { TODAY } from '../data/constants'
 import { AvatarStack, Avatar } from '../ui/Avatar'
-import { AlertIcon, SunIcon, PlusIcon, SettingsIcon } from '../ui/Icon'
+import { AlertIcon, PlusIcon, SettingsIcon, FullscreenIcon, FullscreenExitIcon } from '../ui/Icon'
 import { useToast } from '../ui/Toast'
+import { useClock, isoWeek } from '../ui/useClock'
+import { useWeather, weatherEmoji } from '../ui/useWeather'
 import { AddEntryModal } from './mobile/AddEntryModal'
 import { ManagementPanel } from './ManagementPanel'
 import './dashboard.css'
 
 const DOW = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB']
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
-export function DashboardTablet() {
+export type ViewMode = 'auto' | 'tablet' | 'mobile'
+
+export function DashboardTablet({ view, onChangeView }: { view?: ViewMode; onChangeView?: (v: ViewMode) => void }) {
   const { tasks, events, alerts, balance, toggleTask, members, memberById, categoryById, isAdmin, familyName } = useStore()
   const toast = useToast()
   const [adding, setAdding] = useState(false)
   const [managing, setManaging] = useState(false)
+  const now = useClock()
+  const weather = useWeather()
+
+  const [isFull, setIsFull] = useState(false)
+  useEffect(() => {
+    const onFs = () => setIsFull(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', onFs)
+    return () => document.removeEventListener('fullscreenchange', onFs)
+  }, [])
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) document.exitFullscreen()
+    else document.documentElement.requestFullscreen?.().catch(() => {})
+  }
+
+  const greeting = now.getHours() < 12 ? 'Buenos días' : now.getHours() < 20 ? 'Buenas tardes' : 'Buenas noches'
+  const dateLabel = cap(now.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }))
+  const timeLabel = now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
 
   const todayEvents = events
     .filter((e) => e.date === TODAY)
@@ -52,25 +74,39 @@ export function DashboardTablet() {
             <span className="dash-live-dot" />
             <span>En directo · Sincronizado</span>
           </div>
-          <h1 className="dash-greeting">Buenos días, {familyName}</h1>
-          <p className="dash-date">Viernes, 13 de junio · Friday</p>
+          <h1 className="dash-greeting">{greeting}, {familyName}</h1>
+          <p className="dash-date">{dateLabel}</p>
         </div>
         <div className="dash-header-right">
           <div className="dash-weather">
-            <SunIcon size={34} />
+            <span style={{ fontSize: 30, lineHeight: 1 }}>{weather ? weatherEmoji(weather.code) : '🌡️'}</span>
             <div>
-              <div className="num" style={{ fontSize: 22, fontWeight: 700 }}>24°</div>
-              <div style={{ fontSize: 12, color: 'var(--d-muted)' }}>Madrid · Soleado</div>
+              <div className="num" style={{ fontSize: 22, fontWeight: 700 }}>{weather ? `${weather.temp}°` : '—'}</div>
+              <div style={{ fontSize: 12, color: 'var(--d-muted)' }}>
+                {weather ? `${weather.place ? weather.place + ' · ' : ''}${weather.label}` : 'Cargando clima…'}
+              </div>
             </div>
+            {onChangeView && (
+              <div className="dash-viewswitch" role="group" aria-label="Cambiar vista">
+                {(['auto', 'tablet', 'mobile'] as ViewMode[]).map((v) => (
+                  <button key={v} type="button" className="pressable" aria-pressed={view === v} onClick={() => onChangeView(v)}>
+                    {v === 'auto' ? 'Auto' : v === 'tablet' ? 'Tablet' : 'Móvil'}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
           <AvatarStack ids={members.map((m) => m.id)} size={42} ring="#0A0F1C" />
           <div style={{ textAlign: 'right' }}>
-            <div className="num" style={{ fontSize: 30, fontWeight: 700, lineHeight: 1 }}>9:41</div>
-            <div style={{ fontSize: 12, color: 'var(--d-muted)', marginTop: 3 }}>Semana 24</div>
+            <div className="num" style={{ fontSize: 30, fontWeight: 700, lineHeight: 1 }}>{timeLabel}</div>
+            <div style={{ fontSize: 12, color: 'var(--d-muted)', marginTop: 3 }}>Semana {isoWeek(now)}</div>
           </div>
           <div style={{ display: 'flex', gap: 10 }}>
             <button type="button" className="dash-iconbtn pressable" onClick={() => setAdding(true)} aria-label="Añadir tarea o evento">
               <PlusIcon size={22} />
+            </button>
+            <button type="button" className="dash-iconbtn pressable" onClick={toggleFullscreen} aria-label={isFull ? 'Salir de pantalla completa' : 'Pantalla completa'}>
+              {isFull ? <FullscreenExitIcon size={22} /> : <FullscreenIcon size={22} />}
             </button>
             {isAdmin && (
               <button type="button" className="dash-iconbtn pressable" onClick={() => setManaging(true)} aria-label="Panel de gestión">

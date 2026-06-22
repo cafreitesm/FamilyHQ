@@ -60,6 +60,7 @@ create table members (
   color     text not null,
   role      text not null check (role in ('adulto','nino','invitado')),
   age       int,
+  photo     text,
   sort      int not null default 100,
   created_at timestamptz not null default now(),
   primary key (household_id, id)
@@ -100,6 +101,7 @@ create table rewards (
   detail text not null,
   emoji  text not null,
   cost   int  not null,
+  scope  text not null default 'familia' check (scope in ('familia','miembro')),
   primary key (household_id, id)
 );
 
@@ -215,9 +217,9 @@ begin
     (hid,'actividad', 'Actividad',  '#4C8DFF', 1, 5)
   on conflict do nothing;
 
-  insert into rewards (household_id, id, label, detail, emoji, cost) values
-    (hid,'r1','Noche de peli','Eliges la película del viernes','🎬',50),
-    (hid,'r2','Elegir la cena','Tú decides el menú','🍕',30)
+  insert into rewards (household_id, id, label, detail, emoji, cost, scope) values
+    (hid,'r1','Noche de peli','Eliges la película del viernes','🎬',50,'familia'),
+    (hid,'r2','Elegir la cena','Tú decides el menú','🍕',30,'miembro')
   on conflict do nothing;
 
   insert into badges (household_id, id, label, emoji, gradient, threshold, sort) values

@@ -22,5 +22,8 @@ export const DEFAULT_CATEGORIES: CategoryMeta[] = Object.values(CATEGORIES)
 export const memberById = (id: string): Member =>
   MEMBERS.find((m) => m.id === id) ?? MEMBERS[0]
 
-/** "today" in the prototype world */
-export const TODAY = '2025-06-13'
+/** Fecha de hoy en ISO local (YYYY-MM-DD). */
+export const todayISO = (): string => new Date().toLocaleDateString('en-CA')
+
+/** Hoy (se evalúa al cargar el módulo). */
+export const TODAY = todayISO()

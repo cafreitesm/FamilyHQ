@@ -18,9 +18,13 @@ export function Perfil() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <span
             aria-hidden
-            style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(255,255,255,.22)', border: '3px solid rgba(255,255,255,.5)', display: 'grid', placeContent: 'center', fontSize: 22, fontWeight: 800 }}
+            style={{
+              width: 64, height: 64, borderRadius: '50%', border: '3px solid rgba(255,255,255,.5)',
+              display: 'grid', placeContent: 'center', fontSize: 22, fontWeight: 800,
+              background: m.photo ? `center/cover no-repeat url(${m.photo})` : 'rgba(255,255,255,.22)',
+            }}
           >
-            {m.initials}
+            {!m.photo && m.initials}
           </span>
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: -0.4 }}>{m.name}</div>

@@ -43,6 +43,8 @@ import {
   dbDeleteCategory,
   dbUpsertBadge,
   dbDeleteBadge,
+  dbUpsertReward,
+  dbDeleteReward,
   type Snapshot,
 } from './db'
 
@@ -80,6 +82,9 @@ type Action =
   | { type: 'ADD_BADGE'; badge: Badge }
   | { type: 'UPDATE_BADGE'; badge: Badge }
   | { type: 'REMOVE_BADGE'; id: string }
+  | { type: 'ADD_REWARD'; reward: Reward }
+  | { type: 'UPDATE_REWARD'; reward: Reward }
+  | { type: 'REMOVE_REWARD'; id: string }
   | { type: 'SET_CURRENT_USER'; id: string }
 
 const DEFAULT_TELEGRAM: TelegramConfig = {
@@ -153,6 +158,12 @@ function reducer(state: State, action: Action): State {
       return { ...state, badges: state.badges.map((b) => (b.id === action.badge.id ? action.badge : b)) }
     case 'REMOVE_BADGE':
       return { ...state, badges: state.badges.filter((b) => b.id !== action.id) }
+    case 'ADD_REWARD':
+      return { ...state, rewards: [...state.rewards, action.reward] }
+    case 'UPDATE_REWARD':
+      return { ...state, rewards: state.rewards.map((r) => (r.id === action.reward.id ? action.reward : r)) }
+    case 'REMOVE_REWARD':
+      return { ...state, rewards: state.rewards.filter((r) => r.id !== action.id) }
     case 'SET_CURRENT_USER':
       return { ...state, currentUserId: action.id }
     default:
@@ -169,6 +180,9 @@ export interface WeekBalance {
 const PLACEHOLDER: Member = { id: '?', name: '—', initials: '?', color: '#B0B5C2', role: 'invitado' }
 const newId = (p: string) =>
   (globalThis.crypto?.randomUUID?.() ? `${p}_${crypto.randomUUID()}` : `${p}${Date.now()}`)
+
+/** orden incremental que cabe en int4 (Date.now() en ms lo desborda). */
+const nextSort = () => Math.floor(Date.now() / 1000)
 
 function initialsFrom(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean)
@@ -197,6 +211,9 @@ interface StoreValue extends State {
   addBadge: (badge: Omit<Badge, 'id' | 'earned'>) => void
   updateBadge: (badge: Badge) => void
   removeBadge: (id: string) => void
+  addReward: (reward: Omit<Reward, 'id'>) => void
+  updateReward: (reward: Reward) => void
+  removeReward: (id: string) => void
   setCurrentUser: (id: string) => void
   memberById: (id: string) => Member
   categoryById: (id: string) => CategoryMeta
@@ -204,6 +221,8 @@ interface StoreValue extends State {
   isAdmin: boolean
   balance: WeekBalance[]
   pointsByMember: Record<string, number>
+  /** suma de los puntos semanales de toda la familia */
+  familyPoints: number
 }
 
 const StoreContext = createContext<StoreValue | null>(null)
@@ -268,6 +287,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       .sort((a, b) => a.threshold - b.threshold)
       .map((b) => ({ ...b, earned: myPoints >= b.threshold }))
 
+    const familyPoints = Object.values(pointsByMember).reduce((s, p) => s + p, 0)
+
     return {
       ...state,
       badges,
@@ -278,6 +299,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       isAdmin: currentUser.role === 'adulto',
       pointsByMember,
       balance,
+      familyPoints,
       toggleTask: (id) => {
         const next = !state.tasks.find((t) => t.id === id)?.done
         dispatch({ type: 'TOGGLE_TASK', id })
@@ -304,7 +326,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       addMember: (member) => {
         const full: Member = { ...member, id: newId('m') }
         dispatch({ type: 'ADD_MEMBER', member: full })
-        persist(dbUpsertMember(full, Date.now()))
+        persist(dbUpsertMember(full, nextSort()))
       },
       updateMember: (member) => {
         dispatch({ type: 'UPDATE_MEMBER', member })
@@ -326,7 +348,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       addCategory: (category) => {
         const full: CategoryMeta = { ...category, id: newId('c') }
         dispatch({ type: 'ADD_CATEGORY', category: full })
-        persist(dbUpsertCategory(full, Date.now()))
+        persist(dbUpsertCategory(full, nextSort()))
       },
       updateCategory: (category) => {
         dispatch({ type: 'UPDATE_CATEGORY', category })
@@ -339,7 +361,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       addBadge: (badge) => {
         const full: Badge = { ...badge, id: newId('b'), earned: false }
         dispatch({ type: 'ADD_BADGE', badge: full })
-        persist(dbUpsertBadge(full, Date.now()))
+        persist(dbUpsertBadge(full, nextSort()))
       },
       updateBadge: (badge) => {
         dispatch({ type: 'UPDATE_BADGE', badge })
@@ -348,6 +370,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       removeBadge: (id) => {
         dispatch({ type: 'REMOVE_BADGE', id })
         persist(dbDeleteBadge(id))
+      },
+      addReward: (reward) => {
+        const full: Reward = { ...reward, id: newId('r') }
+        dispatch({ type: 'ADD_REWARD', reward: full })
+        persist(dbUpsertReward(full))
+      },
+      updateReward: (reward) => {
+        dispatch({ type: 'UPDATE_REWARD', reward })
+        persist(dbUpsertReward(reward))
+      },
+      removeReward: (id) => {
+        dispatch({ type: 'REMOVE_REWARD', id })
+        persist(dbDeleteReward(id))
       },
       setCurrentUser: (id) => dispatch({ type: 'SET_CURRENT_USER', id }),
     }

@@ -19,6 +19,9 @@ export function Avatar({ memberId, size = 26, ring, showInitials = true }: Avata
         height: size,
         borderRadius: '50%',
         background: m.color,
+        backgroundImage: m.photo ? `url(${m.photo})` : undefined,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -30,7 +33,7 @@ export function Avatar({ memberId, size = 26, ring, showInitials = true }: Avata
         boxSizing: 'border-box',
       }}
     >
-      {showInitials ? m.initials : null}
+      {!m.photo && showInitials ? m.initials : null}
     </span>
   )
 }

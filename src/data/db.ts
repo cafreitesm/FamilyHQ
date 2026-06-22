@@ -64,7 +64,8 @@ export async function fetchSnapshot(): Promise<Snapshot> {
 
   return {
     members: (members.data ?? []).map((m): Member => ({
-      id: m.id, name: m.name, initials: m.initials, color: m.color, role: m.role, age: m.age ?? undefined,
+      id: m.id, name: m.name, initials: m.initials, color: m.color, role: m.role,
+      age: m.age ?? undefined, photo: m.photo ?? undefined,
     })),
     tasks: (tasks.data ?? []).map((t): Task => ({
       id: t.id, title: t.title, category: t.category, points: t.points,
@@ -76,6 +77,7 @@ export async function fetchSnapshot(): Promise<Snapshot> {
     })),
     rewards: (rewards.data ?? []).map((r): Reward => ({
       id: r.id, label: r.label, detail: r.detail, emoji: r.emoji, cost: r.cost,
+      scope: r.scope === 'miembro' ? 'miembro' : 'familia',
     })),
     badges: (badges.data ?? []).map((b): Badge => ({
       id: b.id, label: b.label, emoji: b.emoji,
@@ -129,7 +131,8 @@ export async function dbUpsertMember(m: Member, sort?: number) {
   if (!supabase) return
   const row: Record<string, unknown> = {
     household_id: await householdId(),
-    id: m.id, name: m.name, initials: m.initials, color: m.color, role: m.role, age: m.age ?? null,
+    id: m.id, name: m.name, initials: m.initials, color: m.color, role: m.role,
+    age: m.age ?? null, photo: m.photo ?? null,
   }
   if (sort != null) row.sort = sort
   const { error } = await supabase.from('members').upsert(row, { onConflict: 'household_id,id' })
@@ -175,6 +178,21 @@ export async function dbUpsertBadge(b: Badge, sort?: number) {
 export async function dbDeleteBadge(id: string) {
   if (!supabase) return
   const { error } = await supabase.from('badges').delete().eq('id', id)
+  if (error) throw error
+}
+
+export async function dbUpsertReward(r: Reward) {
+  if (!supabase) return
+  const { error } = await supabase.from('rewards').upsert(
+    { household_id: await householdId(), id: r.id, label: r.label, detail: r.detail, emoji: r.emoji, cost: r.cost, scope: r.scope },
+    { onConflict: 'household_id,id' },
+  )
+  if (error) throw error
+}
+
+export async function dbDeleteReward(id: string) {
+  if (!supabase) return
+  const { error } = await supabase.from('rewards').delete().eq('id', id)
   if (error) throw error
 }
 

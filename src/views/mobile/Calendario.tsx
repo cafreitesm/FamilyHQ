@@ -2,15 +2,23 @@ import { useMemo, useState } from 'react'
 import { useStore } from '../../data/store'
 import { TODAY } from '../../data/constants'
 
-const YEAR = 2025
-const MONTH = 5 // June (0-based)
 const DOW_LABELS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 const iso = (y: number, m: number, d: number) =>
   `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 export function Calendario() {
   const { events, categoryById } = useStore()
   const [selected, setSelected] = useState(TODAY)
+  const today = new Date()
+  const [view, setView] = useState({ year: today.getFullYear(), month: today.getMonth() })
+
+  const monthLabel = cap(new Date(view.year, view.month, 1).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }))
+  const goMonth = (delta: number) =>
+    setView((v) => {
+      const d = new Date(v.year, v.month + delta, 1)
+      return { year: d.getFullYear(), month: d.getMonth() }
+    })
 
   const eventsByDate = useMemo(() => {
     const map: Record<string, string[]> = {}
@@ -22,14 +30,15 @@ export function Calendario() {
   }, [events])
 
   const cells = useMemo(() => {
-    const firstWeekday = (new Date(YEAR, MONTH, 1).getDay() + 6) % 7 // Mon=0
-    const daysInMonth = new Date(YEAR, MONTH + 1, 0).getDate()
-    const prevDays = new Date(YEAR, MONTH, 0).getDate()
+    const { year, month } = view
+    const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7 // Mon=0
+    const daysInMonth = new Date(year, month + 1, 0).getDate()
+    const prevDays = new Date(year, month, 0).getDate()
     const list: { date: string | null; day: number; muted: boolean }[] = []
     for (let i = firstWeekday - 1; i >= 0; i--) list.push({ date: null, day: prevDays - i, muted: true })
-    for (let d = 1; d <= daysInMonth; d++) list.push({ date: iso(YEAR, MONTH, d), day: d, muted: false })
+    for (let d = 1; d <= daysInMonth; d++) list.push({ date: iso(year, month, d), day: d, muted: false })
     return list
-  }, [])
+  }, [view])
 
   const agenda = events
     .filter((e) => e.date === selected)
@@ -42,8 +51,12 @@ export function Calendario() {
     <>
       <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
         <h1 className="m-h1">Calendario</h1>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ fontSize: 15, fontWeight: 700 }}>Junio 2025</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <button type="button" className="m-card pressable" aria-label="Mes anterior" onClick={() => goMonth(-1)}
+            style={{ width: 32, height: 32, borderRadius: 10, display: 'grid', placeContent: 'center', fontSize: 16, fontWeight: 700, color: 'var(--text-faint)' }}>‹</button>
+          <span style={{ fontSize: 15, fontWeight: 700, minWidth: 110, textAlign: 'center' }}>{monthLabel}</span>
+          <button type="button" className="m-card pressable" aria-label="Mes siguiente" onClick={() => goMonth(1)}
+            style={{ width: 32, height: 32, borderRadius: 10, display: 'grid', placeContent: 'center', fontSize: 16, fontWeight: 700, color: 'var(--text-faint)' }}>›</button>
         </div>
       </header>
 
@@ -62,15 +75,17 @@ export function Calendario() {
             if (c.muted) return <div className="m-cal-cell muted" key={i}>{c.day}</div>
             const dots = (eventsByDate[c.date!] ?? []).slice(0, 3)
             const isSel = c.date === selected
+            const isToday = c.date === TODAY
             return (
               <button
                 type="button"
                 key={i}
                 className="m-cal-cell pressable"
                 aria-pressed={isSel}
-                aria-label={`${c.day} de junio${dots.length ? `, ${dots.length} eventos` : ''}`}
+                aria-current={isToday ? 'date' : undefined}
+                aria-label={`${c.day} de ${monthLabel}${dots.length ? `, ${dots.length} eventos` : ''}`}
                 onClick={() => setSelected(c.date!)}
-                style={{ color: 'var(--text)', background: 'none' }}
+                style={{ color: isToday && !isSel ? 'var(--c-hogar)' : 'var(--text)', fontWeight: isToday ? 800 : undefined, background: 'none' }}
               >
                 {isSel ? (
                   <span className="m-cal-sel-pill">
