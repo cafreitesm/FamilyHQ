@@ -163,9 +163,9 @@ export function DashboardTablet({ view, onChangeView }: { view?: ViewMode; onCha
           </div>
         </section>
 
-        {/* COL 2 — Tasks */}
+        {/* COL 2 — Tasks (60% pendientes / 40% completadas) */}
         <div className="col-stack">
-          <section className="card" style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+          <section className="card" style={{ flex: 3, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
             <div className="card-head">
               <div>
                 <h2>Tareas pendientes</h2>
@@ -205,12 +205,12 @@ export function DashboardTablet({ view, onChangeView }: { view?: ViewMode; onCha
             </div>
           </section>
 
-          <section className="card" style={{ padding: '20px 22px' }}>
+          <section className="card" style={{ flex: 2, minHeight: 0, padding: '20px 22px', display: 'flex', flexDirection: 'column' }}>
             <div className="card-head" style={{ marginBottom: 14 }}>
               <h2 style={{ fontSize: 16 }}>Completadas hoy</h2>
               <span className="chip chip-green">{completed.length} · +{completedPoints} pts</span>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, overflowY: 'auto', minHeight: 0 }}>
               {completed.map((t) => (
                 <label className="done-row" key={t.id}>
                   <input
