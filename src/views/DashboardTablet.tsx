@@ -51,16 +51,17 @@ export function DashboardTablet({ view, onChangeView }: { view?: ViewMode; onCha
   const dateLabel = cap(now.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }))
   const timeLabel = now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
 
-  const todayEvents = events
-    .filter((e) => eventOccursOn(e, TODAY))
-    .sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''))
-  const todayTasksTimeline = tasks
-    .filter((t) => taskOccursOn(t, TODAY) && t.time)
-    .map((t) => ({ time: t.time!, title: t.title, category: t.category, assignees: t.assignees, isTask: true }))
+  const todayEvents = events.filter((e) => eventOccursOn(e, TODAY))
 
-  const timeline = [
-    ...todayEvents.map((e) => ({ time: e.time ?? '', title: e.title, category: e.category, assignees: e.assignees, detail: e.detail, isTask: false })),
-    ...todayTasksTimeline.map((t) => ({ ...t, detail: `Tarea · ${tasks.find((x) => x.title === t.title)?.points ?? ''} pt` })),
+  type TimelineItem = {
+    key: string; time: string; title: string; category: string
+    assignees: string[]; detail?: string; task?: Task; event?: CalendarEvent
+  }
+  const timeline: TimelineItem[] = [
+    ...todayEvents.map((e) => ({ key: `e-${e.id}`, time: e.time ?? '', title: e.title, category: e.category, assignees: e.assignees, detail: e.detail, event: e })),
+    ...tasks
+      .filter((t) => taskOccursOn(t, TODAY) && t.time)
+      .map((t) => ({ key: `t-${t.id}`, time: t.time!, title: t.title, category: t.category, assignees: t.assignees, detail: `Tarea · ${t.points} pt`, task: t })),
   ].sort((a, b) => a.time.localeCompare(b.time))
 
   const pending = tasks.filter((t) => taskOccursOn(t, TODAY) && !taskDoneOn(t, TODAY))
@@ -137,20 +138,25 @@ export function DashboardTablet({ view, onChangeView }: { view?: ViewMode; onCha
             </div>
           </div>
           <div className="timeline">
-            {timeline.map((it, i) => (
-              <div className="tl-row" key={i}>
+            {timeline.map((it) => (
+              <div className="tl-row" key={it.key}>
                 <div className="tl-time num" style={it.category === 'salud' ? { color: '#FF9B9B' } : undefined}>
                   {it.time}
                 </div>
                 <div className="tl-card" style={{ borderLeftColor: categoryById(it.category).color }}>
-                  <div style={{ flex: 1 }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
                     <div className="tl-title">{it.title}</div>
                     <div className="tl-detail">{it.detail}</div>
                   </div>
                   {it.assignees.length > 0 && <AvatarStack ids={it.assignees} size={26} ring="#172238" />}
+                  <button type="button" className="dash-rowbtn pressable" aria-label={`Editar ${it.title}`}
+                    onClick={() => it.task ? setEditTask(it.task) : it.event && setEditEvent(it.event)}>
+                    <PencilIcon size={15} />
+                  </button>
                 </div>
               </div>
             ))}
+            {timeline.length === 0 && <p className="empty">Nada en la agenda de hoy</p>}
           </div>
         </section>
 
@@ -214,8 +220,13 @@ export function DashboardTablet({ view, onChangeView }: { view?: ViewMode; onCha
                   />
                   <span className="done-title">{t.title}</span>
                   <Avatar memberId={t.assignees[0]} size={24} />
+                  <button type="button" className="dash-rowbtn pressable" aria-label={`Editar ${t.title}`}
+                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); setEditTask(t) }}>
+                    <PencilIcon size={15} />
+                  </button>
                 </label>
               ))}
+              {completed.length === 0 && <p className="empty" style={{ padding: '8px 0' }}>Aún nada completado hoy</p>}
             </div>
           </section>
         </div>
