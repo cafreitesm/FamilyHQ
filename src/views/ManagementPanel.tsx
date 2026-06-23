@@ -716,10 +716,19 @@ function Integraciones() {
             ))}
 
             <div className="mg-info">
-              <b>Comandos del bot</b><br />
-              <code>Crear tarea: sacar basura mañana 20:00 César, valor 1</code><br />
-              <code>Añadir evento: pediatra Antonella viernes 10:30</code><br />
-              <code>Marcar completada: limpiar cocina</code>
+              <b>Comandos del bot</b> (escríbelos en el chat)<br />
+              <code>/hoy</code> — resumen de tareas y eventos del día<br />
+              <code>/tarea Sacar la basura ; hogar ; hoy ; 20:00 ; Adolfo</code><br />
+              <code>/evento Pediatra ; salud ; mañana ; 10:30 ; Antonella</code><br />
+              <code>/completar limpiar cocina</code><br />
+              <code>/borrar pediatra</code><br />
+              <span style={{ color: 'var(--text-muted)' }}>Tras el título todo es opcional · fecha: hoy/mañana/AAAA-MM-DD · hora: HH:MM</span>
+            </div>
+            <div className="mg-info">
+              <b>Activar los comandos</b><br />
+              Despliega la función e indícale a Telegram tu webhook:<br />
+              <code>supabase functions deploy telegram-webhook --no-verify-jwt</code><br />
+              <code>https://api.telegram.org/bot&lt;TOKEN&gt;/setWebhook?url=&lt;SUPABASE_URL&gt;/functions/v1/telegram-webhook</code>
             </div>
 
             <button type="button" className="btn-primary pressable" style={{ marginTop: 14 }} onClick={async () => {
