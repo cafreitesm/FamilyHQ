@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../data/store'
 import { TODAY } from '../data/constants'
 import { taskOccursOn, taskDoneOn, eventOccursOn, upcomingOccurrences } from '../data/recurrence'
+import type { Task, CalendarEvent } from '../data/types'
 import { AvatarStack, Avatar } from '../ui/Avatar'
 import { AlertIcon, PlusIcon, SettingsIcon, FullscreenIcon, FullscreenExitIcon } from '../ui/Icon'
+import { PencilIcon } from '../ui/extra-icons'
 import { useToast } from '../ui/Toast'
 import { useClock, isoWeek } from '../ui/useClock'
 import { useWeather, weatherEmoji } from '../ui/useWeather'
@@ -21,6 +23,8 @@ export function DashboardTablet({ view, onChangeView }: { view?: ViewMode; onCha
   const toast = useToast()
   const [adding, setAdding] = useState(false)
   const [managing, setManaging] = useState(false)
+  const [editTask, setEditTask] = useState<Task | null>(null)
+  const [editEvent, setEditEvent] = useState<CalendarEvent | null>(null)
   const now = useClock()
   const weather = useWeather()
 
@@ -181,6 +185,10 @@ export function DashboardTablet({ view, onChangeView }: { view?: ViewMode; onCha
                       {t.points} {t.points === 1 ? 'pt' : 'pts'}
                     </span>
                     <Avatar memberId={m.id} size={26} />
+                    <button type="button" className="dash-rowbtn pressable" aria-label={`Editar ${t.title}`}
+                      onClick={(e) => { e.preventDefault(); e.stopPropagation(); setEditTask(t) }}>
+                      <PencilIcon size={15} />
+                    </button>
                   </label>
                 )
               })}
@@ -260,6 +268,9 @@ export function DashboardTablet({ view, onChangeView }: { view?: ViewMode; onCha
                         {categoryById(e.category).label} · {e.allDay ? 'Todo el día' : e.time}
                       </div>
                     </div>
+                    <button type="button" className="dash-rowbtn pressable" aria-label={`Editar ${e.title}`} onClick={() => setEditEvent(e)}>
+                      <PencilIcon size={15} />
+                    </button>
                   </div>
                 )
               })}
@@ -280,6 +291,8 @@ export function DashboardTablet({ view, onChangeView }: { view?: ViewMode; onCha
       </div>
 
       {adding && <AddEntryModal onClose={() => setAdding(false)} />}
+      {editTask && <AddEntryModal editTask={editTask} onClose={() => setEditTask(null)} />}
+      {editEvent && <AddEntryModal editEvent={editEvent} onClose={() => setEditEvent(null)} />}
       {managing && <ManagementPanel onClose={() => setManaging(false)} />}
     </div>
   )

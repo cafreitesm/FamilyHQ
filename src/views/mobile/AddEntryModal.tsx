@@ -2,8 +2,9 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useStore } from '../../data/store'
 import { TODAY } from '../../data/constants'
 import { WEEKDAYS } from '../../data/recurrence'
-import type { Category } from '../../data/types'
+import type { Category, Task, CalendarEvent } from '../../data/types'
 import { CloseIcon } from '../../ui/Icon'
+import { TrashIcon } from '../../ui/extra-icons'
 import { useToast } from '../../ui/Toast'
 
 type Kind = 'tarea' | 'evento'
@@ -11,24 +12,31 @@ type Kind = 'tarea' | 'evento'
 export function AddEntryModal({
   onClose,
   initialKind = 'tarea',
+  editTask,
+  editEvent,
 }: {
   onClose: () => void
   initialKind?: Kind
+  editTask?: Task
+  editEvent?: CalendarEvent
 }) {
-  const { addTask, addEvent, members, categories, categoryById } = useStore()
+  const { addTask, updateTask, deleteTask, addEvent, updateEvent, deleteEvent, members, categories, categoryById } = useStore()
   const toast = useToast()
   const uid = useId()
   const titleRef = useRef<HTMLInputElement>(null)
 
-  const [kind, setKind] = useState<Kind>(initialKind)
-  const [title, setTitle] = useState('')
-  const [assignees, setAssignees] = useState<string[]>([members[0]?.id].filter(Boolean) as string[])
-  const [category, setCategory] = useState<Category>(categories[0]?.id ?? '')
-  const [date, setDate] = useState(TODAY)
-  const [time, setTime] = useState('')
-  const [allDay, setAllDay] = useState(false)
-  const [daily, setDaily] = useState(false)
-  const [repeatDays, setRepeatDays] = useState<number[]>([])
+  const isEdit = !!(editTask || editEvent)
+  const [kind, setKind] = useState<Kind>(editTask ? 'tarea' : editEvent ? 'evento' : initialKind)
+  const [title, setTitle] = useState(editTask?.title ?? editEvent?.title ?? '')
+  const [assignees, setAssignees] = useState<string[]>(
+    editTask?.assignees ?? editEvent?.assignees ?? ([members[0]?.id].filter(Boolean) as string[]),
+  )
+  const [category, setCategory] = useState<Category>(editTask?.category ?? editEvent?.category ?? categories[0]?.id ?? '')
+  const [date, setDate] = useState(editTask?.date ?? editEvent?.date ?? TODAY)
+  const [time, setTime] = useState(editTask?.time ?? editEvent?.time ?? '')
+  const [allDay, setAllDay] = useState(editEvent?.allDay ?? false)
+  const [daily, setDaily] = useState(editTask?.repeat === 'daily')
+  const [repeatDays, setRepeatDays] = useState<number[]>(editEvent?.repeatDays ?? [])
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -53,10 +61,16 @@ export function AddEntryModal({
         setError('Asigna la tarea a alguien')
         return
       }
-      addTask({ title: title.trim(), category, assignees, date, time: time || undefined, repeat: daily ? 'daily' : undefined })
-      toast.show(`Tarea creada: ${title.trim()}`)
+      const fields = { title: title.trim(), category, assignees, date, time: time || undefined, repeat: (daily ? 'daily' : undefined) as 'daily' | undefined }
+      if (editTask) {
+        updateTask({ ...editTask, ...fields })
+        toast.show(`Tarea actualizada: ${fields.title}`)
+      } else {
+        addTask(fields)
+        toast.show(`Tarea creada: ${fields.title}`)
+      }
     } else {
-      addEvent({
+      const fields = {
         title: title.trim(),
         category,
         date,
@@ -65,10 +79,28 @@ export function AddEntryModal({
         assignees,
         detail: categoryById(category).label,
         repeatDays: repeatDays.length ? repeatDays : undefined,
-      })
-      toast.show(`Evento añadido: ${title.trim()}`)
+      }
+      if (editEvent) {
+        updateEvent({ ...editEvent, ...fields })
+        toast.show(`Evento actualizado: ${fields.title}`)
+      } else {
+        addEvent(fields)
+        toast.show(`Evento añadido: ${fields.title}`)
+      }
     }
     onClose()
+  }
+
+  const onDelete = () => {
+    if (editTask && window.confirm(`¿Eliminar la tarea "${editTask.title}"?`)) {
+      deleteTask(editTask.id)
+      toast.show('Tarea eliminada')
+      onClose()
+    } else if (editEvent && window.confirm(`¿Eliminar el evento "${editEvent.title}"?`)) {
+      deleteEvent(editEvent.id)
+      toast.show('Evento eliminado')
+      onClose()
+    }
   }
 
   return (
@@ -82,17 +114,21 @@ export function AddEntryModal({
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-          <h2 id={`${uid}-h`} style={{ fontSize: 20, fontWeight: 800, margin: 0 }}>Nueva entrada</h2>
+          <h2 id={`${uid}-h`} style={{ fontSize: 20, fontWeight: 800, margin: 0 }}>
+            {isEdit ? (kind === 'tarea' ? 'Editar tarea' : 'Editar evento') : 'Nueva entrada'}
+          </h2>
           <button type="button" className="pressable" aria-label="Cerrar" onClick={onClose}
             style={{ width: 44, height: 44, borderRadius: 12, display: 'grid', placeContent: 'center', color: 'var(--text-faint)', background: '#F0F1F4' }}>
             <CloseIcon size={20} />
           </button>
         </div>
 
-        <div className="segmented" role="group" aria-label="Tipo de entrada" style={{ marginBottom: 18 }}>
-          <button type="button" aria-pressed={kind === 'tarea'} onClick={() => setKind('tarea')}>Tarea</button>
-          <button type="button" aria-pressed={kind === 'evento'} onClick={() => setKind('evento')}>Evento</button>
-        </div>
+        {!isEdit && (
+          <div className="segmented" role="group" aria-label="Tipo de entrada" style={{ marginBottom: 18 }}>
+            <button type="button" aria-pressed={kind === 'tarea'} onClick={() => setKind('tarea')}>Tarea</button>
+            <button type="button" aria-pressed={kind === 'evento'} onClick={() => setKind('evento')}>Evento</button>
+          </div>
+        )}
 
         <div style={{ marginBottom: 16 }}>
           <label className="field-label" htmlFor={`${uid}-t`}>{kind === 'tarea' ? 'Tarea' : 'Evento'} *</label>
@@ -210,8 +246,13 @@ export function AddEntryModal({
         )}
 
         <button type="submit" className="btn-primary pressable">
-          {kind === 'tarea' ? 'Crear tarea' : 'Añadir al calendario'}
+          {isEdit ? 'Guardar cambios' : kind === 'tarea' ? 'Crear tarea' : 'Añadir al calendario'}
         </button>
+        {isEdit && (
+          <button type="button" className="btn-ghost pressable" style={{ width: '100%', marginTop: 10, color: 'var(--c-salud)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }} onClick={onDelete}>
+            <TrashIcon size={18} /> Eliminar {kind === 'tarea' ? 'tarea' : 'evento'}
+          </button>
+        )}
       </form>
     </div>
   )

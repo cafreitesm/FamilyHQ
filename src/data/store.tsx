@@ -34,7 +34,11 @@ import {
   fetchSnapshot,
   dbInsertTask,
   dbSetTaskDone,
+  dbUpdateTask,
+  dbDeleteTask,
   dbInsertEvent,
+  dbUpdateEvent,
+  dbDeleteEvent,
   dbUpsertMember,
   dbDeleteMember,
   dbUpsertTelegram,
@@ -71,8 +75,11 @@ type Action =
   | { type: 'SET_STATUS'; status: Status }
   | { type: 'TOGGLE_TASK'; id: string }
   | { type: 'UPDATE_TASK'; task: Task }
+  | { type: 'REMOVE_TASK'; id: string }
   | { type: 'ADD_TASK'; task: Task }
   | { type: 'ADD_EVENT'; event: CalendarEvent }
+  | { type: 'UPDATE_EVENT'; event: CalendarEvent }
+  | { type: 'REMOVE_EVENT'; id: string }
   | { type: 'ADD_MEMBER'; member: Member }
   | { type: 'UPDATE_MEMBER'; member: Member }
   | { type: 'REMOVE_MEMBER'; id: string }
@@ -136,10 +143,16 @@ function reducer(state: State, action: Action): State {
       return { ...state, tasks: state.tasks.map((t) => (t.id === action.id ? { ...t, done: !t.done } : t)) }
     case 'UPDATE_TASK':
       return { ...state, tasks: state.tasks.map((t) => (t.id === action.task.id ? action.task : t)) }
+    case 'REMOVE_TASK':
+      return { ...state, tasks: state.tasks.filter((t) => t.id !== action.id) }
     case 'ADD_TASK':
       return { ...state, tasks: [action.task, ...state.tasks] }
     case 'ADD_EVENT':
       return { ...state, events: [...state.events, action.event] }
+    case 'UPDATE_EVENT':
+      return { ...state, events: state.events.map((e) => (e.id === action.event.id ? action.event : e)) }
+    case 'REMOVE_EVENT':
+      return { ...state, events: state.events.filter((e) => e.id !== action.id) }
     case 'ADD_MEMBER':
       return { ...state, members: [...state.members, action.member] }
     case 'UPDATE_MEMBER':
@@ -203,7 +216,11 @@ interface StoreValue extends State {
   toggleTask: (id: string) => void
   /** los puntos se derivan de la categoría, no se pasan aquí */
   addTask: (task: Omit<Task, 'id' | 'done' | 'points'>) => void
+  updateTask: (task: Task) => void
+  deleteTask: (id: string) => void
   addEvent: (event: Omit<CalendarEvent, 'id'>) => void
+  updateEvent: (event: CalendarEvent) => void
+  deleteEvent: (id: string) => void
   addMember: (member: Omit<Member, 'id'>) => void
   updateMember: (member: Member) => void
   removeMember: (id: string) => void
@@ -329,6 +346,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (state.telegram.connected && state.telegram.notify.tasks)
           notifyTelegram(`📋 <b>Nueva tarea</b>: ${full.title}${who ? ` · ${who}` : ''} (${full.points} pts)`)
       },
+      updateTask: (task) => {
+        const points = categoryById(task.category).points
+        const full: Task = { ...task, points }
+        dispatch({ type: 'UPDATE_TASK', task: full })
+        persist(dbUpdateTask(full))
+      },
+      deleteTask: (id) => {
+        dispatch({ type: 'REMOVE_TASK', id })
+        persist(dbDeleteTask(id))
+      },
       addEvent: (event) => {
         const full: CalendarEvent = { ...event, id: newId('e') }
         dispatch({ type: 'ADD_EVENT', event: full })
@@ -336,6 +363,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         showBrowserNotification('Nuevo evento', `${full.title} · ${full.date}${full.time ? ` ${full.time}` : ''}`)
         if (state.telegram.connected && state.telegram.notify.events)
           notifyTelegram(`📅 <b>Evento</b>: ${full.title} · ${full.date}${full.time ? ` ${full.time}` : ''}`)
+      },
+      updateEvent: (event) => {
+        dispatch({ type: 'UPDATE_EVENT', event })
+        persist(dbUpdateEvent(event))
+      },
+      deleteEvent: (id) => {
+        dispatch({ type: 'REMOVE_EVENT', id })
+        persist(dbDeleteEvent(id))
       },
       addMember: (member) => {
         const full: Member = { ...member, id: newId('m') }

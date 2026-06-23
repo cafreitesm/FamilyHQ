@@ -2,7 +2,10 @@ import { useState } from 'react'
 import { useStore } from '../../data/store'
 import { TODAY } from '../../data/constants'
 import { taskDoneOn } from '../../data/recurrence'
+import type { Task } from '../../data/types'
 import { Avatar } from '../../ui/Avatar'
+import { PencilIcon } from '../../ui/extra-icons'
+import { AddEntryModal } from './AddEntryModal'
 import { useToast } from '../../ui/Toast'
 
 type Filter = 'pendientes' | 'completadas' | 'mias'
@@ -11,6 +14,7 @@ export function Tareas() {
   const { tasks, balance, toggleTask, memberById, categoryById, currentUserId: ME } = useStore()
   const toast = useToast()
   const [filter, setFilter] = useState<Filter>('pendientes')
+  const [editing, setEditing] = useState<Task | null>(null)
 
   const total = balance.reduce((s, b) => s + b.points, 0) || 1
 
@@ -94,6 +98,11 @@ export function Tareas() {
                 </span>
                 <Avatar memberId={m.id} size={26} />
               </div>
+              <button type="button" className="pressable" aria-label={`Editar ${t.title}`}
+                onClick={(e) => { e.preventDefault(); e.stopPropagation(); setEditing(t) }}
+                style={{ width: 34, height: 34, borderRadius: 10, display: 'grid', placeContent: 'center', color: 'var(--text-faint)', background: '#F0F1F4', flexShrink: 0 }}>
+                <PencilIcon size={16} />
+              </button>
             </label>
           )
         })}
@@ -103,6 +112,8 @@ export function Tareas() {
           </p>
         )}
       </div>
+
+      {editing && <AddEntryModal editTask={editing} onClose={() => setEditing(null)} />}
     </>
   )
 }

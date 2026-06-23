@@ -39,7 +39,7 @@ export function upcomingOccurrences(
 ): { event: CalendarEvent; date: string }[] {
   const out: { event: CalendarEvent; date: string }[] = []
   const start = new Date(fromISO + 'T00:00:00')
-  for (let i = 1; i <= horizonDays && out.length < limit; i++) {
+  for (let i = 0; i <= horizonDays && out.length < limit; i++) {
     const d = new Date(start)
     d.setDate(d.getDate() + i)
     const iso = d.toLocaleDateString('en-CA')

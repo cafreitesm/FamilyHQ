@@ -2,6 +2,9 @@ import { useMemo, useState } from 'react'
 import { useStore } from '../../data/store'
 import { TODAY } from '../../data/constants'
 import { eventOccursOn } from '../../data/recurrence'
+import type { CalendarEvent } from '../../data/types'
+import { PencilIcon } from '../../ui/extra-icons'
+import { AddEntryModal } from './AddEntryModal'
 
 const DOW_LABELS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 const iso = (y: number, m: number, d: number) =>
@@ -11,6 +14,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 export function Calendario() {
   const { events, categoryById } = useStore()
   const [selected, setSelected] = useState(TODAY)
+  const [editing, setEditing] = useState<CalendarEvent | null>(null)
   const today = new Date()
   const [view, setView] = useState({ year: today.getFullYear(), month: today.getMonth() })
 
@@ -121,18 +125,24 @@ export function Calendario() {
           const cat = categoryById(e.category)
           const color = cat.color
           return (
-            <div className="m-row" key={e.id}>
+            <div className="m-row" key={`${e.id}-${selected}`}>
               <div className="m-time m-num" style={{ color }}>{e.allDay ? '—' : e.time}</div>
               <div className="m-row-bar" style={{ height: 30, width: 3, background: color }} />
-              <div style={{ flex: 1 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 14, fontWeight: 700 }}>{e.title}</div>
-                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{e.detail ?? cat.label}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{e.detail ?? cat.label}{e.repeatDays && e.repeatDays.length ? ' · cada semana' : ''}</div>
               </div>
+              <button type="button" className="pressable" aria-label={`Editar ${e.title}`} onClick={() => setEditing(e)}
+                style={{ width: 34, height: 34, borderRadius: 10, display: 'grid', placeContent: 'center', color: 'var(--text-faint)', background: '#F0F1F4', flexShrink: 0 }}>
+                <PencilIcon size={16} />
+              </button>
             </div>
           )
         })}
         {agenda.length === 0 && <p className="m-link" style={{ textAlign: 'center', padding: '20px 0' }}>Sin eventos este día</p>}
       </div>
+
+      {editing && <AddEntryModal editEvent={editing} onClose={() => setEditing(null)} />}
     </>
   )
 }

@@ -133,6 +133,21 @@ export async function dbSetTaskDone(id: string, done: boolean, doneDates?: strin
   if (error) throw error
 }
 
+export async function dbUpdateTask(t: Task) {
+  if (!supabase) return
+  const { error } = await supabase.from('tasks').update({
+    title: t.title, category: t.category, points: t.points, assignees: t.assignees,
+    date: t.date, time: t.time ?? null, repeat: t.repeat ?? null,
+  }).eq('id', t.id)
+  if (error) throw error
+}
+
+export async function dbDeleteTask(id: string) {
+  if (!supabase) return
+  const { error } = await supabase.from('tasks').delete().eq('id', id)
+  if (error) throw error
+}
+
 export async function dbInsertEvent(e: CalendarEvent) {
   if (!supabase) return
   const { error } = await supabase.from('events').insert({
@@ -140,6 +155,22 @@ export async function dbInsertEvent(e: CalendarEvent) {
     all_day: e.allDay ?? false, assignees: e.assignees, detail: e.detail ?? null,
     repeat_days: e.repeatDays ?? [],
   })
+  if (error) throw error
+}
+
+export async function dbUpdateEvent(e: CalendarEvent) {
+  if (!supabase) return
+  const { error } = await supabase.from('events').update({
+    title: e.title, category: e.category, date: e.date, time: e.time ?? null,
+    all_day: e.allDay ?? false, assignees: e.assignees, detail: e.detail ?? null,
+    repeat_days: e.repeatDays ?? [],
+  }).eq('id', e.id)
+  if (error) throw error
+}
+
+export async function dbDeleteEvent(id: string) {
+  if (!supabase) return
+  const { error } = await supabase.from('events').delete().eq('id', id)
   if (error) throw error
 }
 
