@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useStore } from '../../data/store'
 import { TODAY } from '../../data/constants'
 import { WEEKDAYS } from '../../data/recurrence'
@@ -103,7 +104,7 @@ export function AddEntryModal({
     }
   }
 
-  return (
+  return createPortal(
     <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <form
         className="sheet"
@@ -254,6 +255,7 @@ export function AddEntryModal({
           </button>
         )}
       </form>
-    </div>
+    </div>,
+    document.body,
   )
 }
