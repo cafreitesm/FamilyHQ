@@ -4,7 +4,7 @@ import { TODAY } from '../data/constants'
 import { taskOccursOn, taskDoneOn, eventOccursOn, upcomingOccurrences } from '../data/recurrence'
 import type { Task, CalendarEvent } from '../data/types'
 import { AvatarStack, Avatar } from '../ui/Avatar'
-import { AlertIcon, PlusIcon, SettingsIcon, FullscreenIcon, FullscreenExitIcon } from '../ui/Icon'
+import { AlertIcon, PlusIcon, SettingsIcon, FullscreenIcon, FullscreenExitIcon, RefreshIcon } from '../ui/Icon'
 import { PencilIcon } from '../ui/extra-icons'
 import { useToast } from '../ui/Toast'
 import { useClock, isoWeek } from '../ui/useClock'
@@ -115,6 +115,9 @@ export function DashboardTablet({ view, onChangeView }: { view?: ViewMode; onCha
           <div style={{ display: 'flex', gap: 10 }}>
             <button type="button" className="dash-iconbtn pressable" onClick={() => setAdding(true)} aria-label="Añadir tarea o evento">
               <PlusIcon size={22} />
+            </button>
+            <button type="button" className="dash-iconbtn pressable" onClick={() => refresh()} aria-label="Actualizar">
+              <RefreshIcon size={22} />
             </button>
             <button type="button" className="dash-iconbtn pressable" onClick={toggleFullscreen} aria-label={isFull ? 'Salir de pantalla completa' : 'Pantalla completa'}>
               {isFull ? <FullscreenExitIcon size={22} /> : <FullscreenIcon size={22} />}
