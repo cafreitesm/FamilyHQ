@@ -87,7 +87,12 @@ Deno.serve(async (req: Request) => {
     .eq('chat_id', String(chatId))
     .maybeSingle()
 
-  if (!integ?.connected || !integ.bot_token || !integ.household_id) return ok()
+  console.log(`[tg] chat_id=${chatId} text=${JSON.stringify(text)} matched=${!!integ?.connected}`)
+
+  if (!integ?.connected || !integ.bot_token || !integ.household_id) {
+    console.log('[tg] sin integración conectada para este chat_id — configúralo en Gestión → Integraciones')
+    return ok()
+  }
   const hid = integ.household_id as string
   const token = integ.bot_token as string
   const reply = (t: string) => send(token, chatId, t)
