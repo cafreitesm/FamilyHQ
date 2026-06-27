@@ -691,11 +691,11 @@ function Integraciones() {
                 onChange={(e) => { setBotToken(e.target.value); if (error) setError('') }} autoComplete="off" />
             </div>
             <div style={{ marginBottom: 16 }}>
-              <label className="field-label" htmlFor="tg-chat">Chat ID</label>
-              <input id="tg-chat" className="field-input" value={chatId} placeholder="-100123456789"
+              <label className="field-label" htmlFor="tg-chat">Chat ID(s)</label>
+              <input id="tg-chat" className="field-input" value={chatId} placeholder="34995475, 18820011, -100123456789"
                 onChange={(e) => { setChatId(e.target.value); if (error) setError('') }} autoComplete="off" />
               {error && <div className="field-error" role="alert">{error}</div>}
-              <div className="field-help">Crea un bot con @BotFather y pega aquí su token y el Chat ID del grupo familiar.</div>
+              <div className="field-help">Token de @BotFather. En Chat ID puedes poner <b>varios separados por comas</b> (cada persona/grupo que pueda usar el bot). Cada uno consigue su id con @userinfobot.</div>
             </div>
             <button type="button" className="btn-primary pressable" onClick={connect}>Conectar Telegram</button>
           </>

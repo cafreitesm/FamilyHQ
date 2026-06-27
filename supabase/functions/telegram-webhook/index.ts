@@ -30,6 +30,9 @@ const addDaysISO = (iso: string, n: number) => {
   return d.toISOString().slice(0, 10)
 }
 const weekday = (iso: string) => new Date(iso + 'T00:00:00Z').getUTCDay() // 0=Dom
+/** Lista de chat ids permitidos (uno o varios separados por comas/espacios). */
+const parseChatIds = (raw: unknown): string[] =>
+  String(raw ?? '').split(/[\s,]+/).map((s) => s.trim()).filter(Boolean)
 
 const admin = createClient(
   Deno.env.get('SUPABASE_URL')!,
@@ -79,16 +82,15 @@ Deno.serve(async (req: Request) => {
   const chatId = msg?.chat?.id
   if (!text || chatId == null) return ok()
 
-  // Hogar dueño de este chat.
+  // Hogar dueño de este chat: alguno de sus chat_id permitidos coincide.
   const { data: integRows } = await admin
     .from('integrations')
     .select('household_id, bot_token, connected, chat_id')
     .eq('id', 'telegram')
-    .eq('chat_id', String(chatId))
-    .limit(1)
-  const integ = integRows?.[0]
+    .eq('connected', true)
+  const integ = (integRows ?? []).find((r: any) => parseChatIds(r.chat_id).includes(String(chatId)))
 
-  console.log(`[tg] chat_id=${chatId} text=${JSON.stringify(text)} matched=${!!integ?.connected}`)
+  console.log(`[tg] chat_id=${chatId} text=${JSON.stringify(text)} matched=${!!integ}`)
 
   if (!integ?.connected || !integ.bot_token || !integ.household_id) {
     console.log('[tg] sin integración conectada para este chat_id — configúralo en Gestión → Integraciones')

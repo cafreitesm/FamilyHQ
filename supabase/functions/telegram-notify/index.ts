@@ -54,18 +54,27 @@ Deno.serve(async (req: Request) => {
     if (error) throw error
     const data = rows?.[0]
 
-    if (!data?.connected || !data.bot_token || !data.chat_id) {
+    const ids = String(data?.chat_id ?? '').split(/[\s,]+/).map((s) => s.trim()).filter(Boolean)
+    if (!data?.connected || !data.bot_token || !ids.length) {
       return json({ ok: false, skipped: 'telegram not connected' })
     }
 
-    const res = await fetch(`https://api.telegram.org/bot${data.bot_token}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: data.chat_id, text, parse_mode: 'HTML', disable_web_page_preview: true }),
-    })
-    const body: any = await res.json()
-    if (!body?.ok) console.log('[tg] sendMessage error:', body?.error_code, body?.description)
-    return json({ ok: Boolean(body?.ok), description: body?.description, result: body })
+    // Envía a todos los chat ids configurados.
+    const results = await Promise.all(ids.map(async (chatId) => {
+      const res = await fetch(`https://api.telegram.org/bot${data.bot_token}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: chatId, text, parse_mode: 'HTML', disable_web_page_preview: true }),
+      })
+      const body: any = await res.json()
+      if (!body?.ok) console.log(`[tg] sendMessage ${chatId} error:`, body?.error_code, body?.description)
+      return { chatId, ok: Boolean(body?.ok), description: body?.description }
+    }))
+
+    const okAny = results.some((r) => r.ok)
+    const failed = results.filter((r) => !r.ok)
+    const description = failed.map((r) => `${r.chatId}: ${r.description}`).join(' · ') || undefined
+    return json({ ok: okAny, description, results })
   } catch (e) {
     return json({ error: String(e) }, 500)
   }
