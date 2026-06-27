@@ -24,14 +24,31 @@ Deno.serve(async (req: Request) => {
     const { text } = await req.json().catch(() => ({ text: '' }))
     if (!text || typeof text !== 'string') return json({ error: 'missing text' }, 400)
 
-    const admin = createClient(
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-    )
+    const url = Deno.env.get('SUPABASE_URL')!
+    const service = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    const anon = Deno.env.get('SUPABASE_ANON_KEY')!
+
+    // Hogar del usuario que llama (cada hogar tiene su propia fila 'telegram').
+    const userClient = createClient(url, anon, {
+      global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
+    })
+    const { data: userData } = await userClient.auth.getUser()
+    const uid = userData.user?.id
+    if (!uid) return json({ ok: false, error: 'no auth' }, 401)
+
+    const admin = createClient(url, service)
+    const { data: hu } = await admin
+      .from('household_users')
+      .select('household_id')
+      .eq('user_id', uid)
+      .maybeSingle()
+    const hid = hu?.household_id
+    if (!hid) return json({ ok: false, error: 'sin familia' })
 
     const { data, error } = await admin
       .from('integrations')
       .select('connected, bot_token, chat_id')
+      .eq('household_id', hid)
       .eq('id', 'telegram')
       .maybeSingle()
     if (error) throw error
@@ -46,7 +63,8 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({ chat_id: data.chat_id, text, parse_mode: 'HTML', disable_web_page_preview: true }),
     })
     const body: any = await res.json()
-    return json({ ok: Boolean(body?.ok), result: body })
+    if (!body?.ok) console.log('[tg] sendMessage error:', body?.error_code, body?.description)
+    return json({ ok: Boolean(body?.ok), description: body?.description, result: body })
   } catch (e) {
     return json({ error: String(e) }, 500)
   }

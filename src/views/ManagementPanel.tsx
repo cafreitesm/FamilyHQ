@@ -6,7 +6,7 @@ import { Avatar } from '../ui/Avatar'
 import { BackIcon, CloseIcon } from '../ui/Icon'
 import { PencilIcon, TrashIcon, PlusUserIcon, TelegramIcon } from '../ui/extra-icons'
 import { useToast } from '../ui/Toast'
-import { notifyTelegram } from '../data/telegram'
+import { sendTelegram } from '../data/telegram'
 import { browserPermission, requestBrowserPermission, showBrowserNotification, browserNotifyAvailable } from '../ui/notifications'
 import './management.css'
 
@@ -732,8 +732,8 @@ function Integraciones() {
             </div>
 
             <button type="button" className="btn-primary pressable" style={{ marginTop: 14 }} onClick={async () => {
-              const ok = await notifyTelegram('✅ Mensaje de prueba desde FamilyHQ')
-              toast.show(ok ? 'Mensaje enviado a Telegram' : 'No se pudo enviar (revisa la Edge Function)')
+              const r = await sendTelegram('✅ Mensaje de prueba desde FamilyHQ')
+              toast.show(r.ok ? 'Mensaje enviado a Telegram' : `No se pudo enviar${r.reason ? ': ' + r.reason : ''}`)
             }}>
               Enviar mensaje de prueba
             </button>
