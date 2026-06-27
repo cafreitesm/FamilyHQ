@@ -7,6 +7,7 @@ import { BackIcon, CloseIcon } from '../ui/Icon'
 import { PencilIcon, TrashIcon, PlusUserIcon, TelegramIcon } from '../ui/extra-icons'
 import { useToast } from '../ui/Toast'
 import { sendTelegram } from '../data/telegram'
+import { buildEnabledDigests } from '../data/telegramDigest'
 import { browserPermission, requestBrowserPermission, showBrowserNotification, browserNotifyAvailable } from '../ui/notifications'
 import './management.css'
 
@@ -642,11 +643,27 @@ function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: 
 }
 
 function Integraciones() {
-  const { telegram, setTelegram } = useStore()
+  const { telegram, setTelegram, tasks, events, balance, memberById, categoryById, familyName } = useStore()
   const toast = useToast()
   const [botToken, setBotToken] = useState(telegram.botToken)
   const [chatId, setChatId] = useState(telegram.chatId)
   const [error, setError] = useState('')
+
+  const testNotifications = async () => {
+    const msgs = buildEnabledDigests({
+      notify: telegram.notify, tasks, events, balance,
+      memberName: (id) => { const n = memberById(id).name; return n === '—' ? '' : n },
+      categoryById, familyName,
+    })
+    if (!msgs.length) { toast.show('No tienes notificaciones activadas'); return }
+    toast.show(`Enviando ${msgs.length} notificación(es)…`)
+    let okCount = 0
+    for (const m of msgs) {
+      const r = await sendTelegram(`🔔 <i>Prueba · ${m.label}</i>\n\n${m.text}`)
+      if (r.ok) okCount++
+    }
+    toast.show(okCount === msgs.length ? 'Notificaciones enviadas a Telegram' : `Enviadas ${okCount}/${msgs.length} (revisa el chat)`)
+  }
 
   const connect = () => {
     if (!botToken.trim() || !chatId.trim()) { setError('Rellena el token del bot y el Chat ID'); return }
@@ -736,6 +753,9 @@ function Integraciones() {
               toast.show(r.ok ? 'Mensaje enviado a Telegram' : `No se pudo enviar${r.reason ? ': ' + r.reason : ''}`)
             }}>
               Enviar mensaje de prueba
+            </button>
+            <button type="button" className="btn-ghost pressable" style={{ width: '100%', marginTop: 8 }} onClick={testNotifications}>
+              Probar notificaciones activadas
             </button>
             <button type="button" className="btn-ghost pressable" style={{ width: '100%', marginTop: 8, color: 'var(--c-salud)' }} onClick={disconnect}>
               Desconectar
