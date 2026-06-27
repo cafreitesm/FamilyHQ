@@ -41,17 +41,18 @@ Deno.serve(async (req: Request) => {
       .from('household_users')
       .select('household_id')
       .eq('user_id', uid)
-      .maybeSingle()
-    const hid = hu?.household_id
+      .limit(1)
+    const hid = hu?.[0]?.household_id
     if (!hid) return json({ ok: false, error: 'sin familia' })
 
-    const { data, error } = await admin
+    const { data: rows, error } = await admin
       .from('integrations')
       .select('connected, bot_token, chat_id')
       .eq('household_id', hid)
       .eq('id', 'telegram')
-      .maybeSingle()
+      .limit(1)
     if (error) throw error
+    const data = rows?.[0]
 
     if (!data?.connected || !data.bot_token || !data.chat_id) {
       return json({ ok: false, skipped: 'telegram not connected' })

@@ -33,13 +33,15 @@ const DEFAULT_NOTIFY: TelegramConfig['notify'] = {
 let _household: string | null = null
 async function householdId(): Promise<string> {
   if (_household) return _household
+  // limit(1) en vez de maybeSingle: tolera membresías duplicadas sin lanzar error.
   const { data, error } = await supabase!
     .from('household_users')
     .select('household_id')
-    .maybeSingle()
+    .limit(1)
   if (error) throw error
-  if (!data?.household_id) throw new Error('El usuario no pertenece a ninguna familia')
-  _household = data.household_id as string
+  const id = data?.[0]?.household_id
+  if (!id) throw new Error('El usuario no pertenece a ninguna familia')
+  _household = id as string
   return _household
 }
 
@@ -60,8 +62,8 @@ export async function fetchSnapshot(): Promise<Snapshot> {
     supabase.from('badges').select('*').order('sort'),
     supabase.from('categories').select('*').order('sort'),
     supabase.from('alerts').select('*'),
-    supabase.from('integrations').select('*').eq('id', 'telegram').maybeSingle(),
-    supabase.from('households').select('id,name').maybeSingle(),
+    supabase.from('integrations').select('*').eq('id', 'telegram').limit(1),
+    supabase.from('households').select('id,name').limit(1),
   ])
 
   const err = members.error || tasks.error || events.error || rewards.error || badges.error || categories.error || alerts.error || integ.error || household.error
@@ -69,7 +71,9 @@ export async function fetchSnapshot(): Promise<Snapshot> {
 
   // ID de la familia: de households, o del household_id de cualquier fila cargada,
   // o vía current_household() (cada fuente es independiente del RLS de households).
-  let familyId: string = household.data?.id ?? members.data?.[0]?.household_id ?? tasks.data?.[0]?.household_id ?? ''
+  const householdRow = household.data?.[0]
+  const integRow = integ.data?.[0]
+  let familyId: string = householdRow?.id ?? members.data?.[0]?.household_id ?? tasks.data?.[0]?.household_id ?? ''
   if (!familyId) { try { familyId = await householdId() } catch { /* sin familia */ } }
 
   return {
@@ -100,14 +104,14 @@ export async function fetchSnapshot(): Promise<Snapshot> {
       id: c.id, label: c.label, color: c.color, points: c.points ?? 1,
     })),
     alerts: (alerts.data ?? []).map((a): Alert => ({ id: a.id, title: a.title, detail: a.detail })),
-    familyName: household.data?.name ?? 'Mi familia',
+    familyName: householdRow?.name ?? 'Mi familia',
     familyId,
-    telegram: integ.data
+    telegram: integRow
       ? {
-          connected: integ.data.connected,
-          botToken: integ.data.bot_token ?? '',
-          chatId: integ.data.chat_id ?? '',
-          notify: { ...DEFAULT_NOTIFY, ...(integ.data.notify ?? {}) },
+          connected: integRow.connected,
+          botToken: integRow.bot_token ?? '',
+          chatId: integRow.chat_id ?? '',
+          notify: { ...DEFAULT_NOTIFY, ...(integRow.notify ?? {}) },
         }
       : null,
   }

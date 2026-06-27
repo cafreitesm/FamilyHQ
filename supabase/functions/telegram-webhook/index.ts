@@ -80,12 +80,13 @@ Deno.serve(async (req: Request) => {
   if (!text || chatId == null) return ok()
 
   // Hogar dueño de este chat.
-  const { data: integ } = await admin
+  const { data: integRows } = await admin
     .from('integrations')
     .select('household_id, bot_token, connected, chat_id')
     .eq('id', 'telegram')
     .eq('chat_id', String(chatId))
-    .maybeSingle()
+    .limit(1)
+  const integ = integRows?.[0]
 
   console.log(`[tg] chat_id=${chatId} text=${JSON.stringify(text)} matched=${!!integ?.connected}`)
 
