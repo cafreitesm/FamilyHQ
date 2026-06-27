@@ -74,6 +74,19 @@ export function DashboardTablet({ view, onChangeView }: { view?: ViewMode; onCha
       : a.date.localeCompare(b.date),
   )
 
+  // Días de la semana en curso (lunes a domingo) con sus eventos
+  const weekStart = new Date(TODAY + 'T00:00:00')
+  weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7))
+  const weekDays = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(weekStart)
+    d.setDate(d.getDate() + i)
+    const iso = d.toLocaleDateString('en-CA')
+    const dayEvents = events
+      .filter((e) => eventOccursOn(e, iso))
+      .sort((a, b) => (a.allDay ? '' : a.time || '').localeCompare(b.allDay ? '' : b.time || ''))
+    return { iso, date: d, isToday: iso === TODAY, events: dayEvents }
+  })
+
   const onToggle = (id: string, title: string, willComplete: boolean) => {
     toggleTask(id)
     if (willComplete) {
@@ -164,6 +177,27 @@ export function DashboardTablet({ view, onChangeView }: { view?: ViewMode; onCha
               </div>
             ))}
             {timeline.length === 0 && <p className="empty">Nada en la agenda de hoy</p>}
+          </div>
+
+          <div className="week-strip">
+            <h3 className="week-title">Esta semana</h3>
+            {weekDays.map((wd) => (
+              <div className={`week-day${wd.isToday ? ' week-day-today' : ''}`} key={wd.iso}>
+                <div className="week-day-head">
+                  <span className="week-dow">{DOW[wd.date.getDay()]}</span>
+                  <span className="week-num num">{wd.date.getDate()}</span>
+                </div>
+                <div className="week-events">
+                  {wd.events.map((e) => (
+                    <div className="week-ev" key={e.id} style={{ borderLeftColor: categoryById(e.category).color }}>
+                      <span className="week-ev-time num">{e.allDay ? '—' : e.time}</span>
+                      <span className="week-ev-title">{e.title}</span>
+                    </div>
+                  ))}
+                  {wd.events.length === 0 && <span className="week-empty">·</span>}
+                </div>
+              </div>
+            ))}
           </div>
         </section>
 
