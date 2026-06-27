@@ -68,7 +68,11 @@ export function DashboardTablet({ view, onChangeView }: { view?: ViewMode; onCha
   const completed = tasks.filter((t) => taskOccursOn(t, TODAY) && taskDoneOn(t, TODAY))
   const completedPoints = completed.reduce((s, t) => s + t.points, 0)
 
-  const upcoming = upcomingOccurrences(events, TODAY, 3)
+  const upcoming = upcomingOccurrences(events, TODAY, Infinity, 30).sort((a, b) =>
+    a.date === b.date
+      ? (a.event.allDay ? '' : a.event.time || '').localeCompare(b.event.allDay ? '' : b.event.time || '')
+      : a.date.localeCompare(b.date),
+  )
 
   const onToggle = (id: string, title: string, willComplete: boolean) => {
     toggleTask(id)
