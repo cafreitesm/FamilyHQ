@@ -1,9 +1,13 @@
 // Supabase Edge Function: telegram-notify
 // Sends a message through the family's Telegram bot. The bot token never
 // leaves the server — it's read from the `integrations` table with the
-// service-role key. Requires a logged-in caller (verify_jwt is on by default).
+// service-role key.
 //
-// Deploy:  supabase functions deploy telegram-notify
+// La función valida la sesión por sí misma (getUser con el token del navegador),
+// por lo que se despliega SIN verify_jwt de la plataforma. Con verify_jwt activado
+// el preflight CORS (OPTIONS) es rechazado por el gateway y el navegador da error.
+//
+// Deploy:  supabase functions deploy telegram-notify --no-verify-jwt
 //
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
