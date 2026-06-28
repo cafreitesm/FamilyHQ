@@ -42,6 +42,12 @@ export function DashboardTablet({ view, onChangeView }: { view?: ViewMode; onCha
     const id = setInterval(() => refreshRef.current(), 60_000)
     return () => clearInterval(id)
   }, [])
+
+  // Recarga completa de la página cada 15 minutos (modo panel/tablet).
+  useEffect(() => {
+    const id = setInterval(() => window.location.reload(), 15 * 60_000)
+    return () => clearInterval(id)
+  }, [])
   const toggleFullscreen = () => {
     if (document.fullscreenElement) document.exitFullscreen()
     else document.documentElement.requestFullscreen?.().catch(() => {})
@@ -133,7 +139,7 @@ export function DashboardTablet({ view, onChangeView }: { view?: ViewMode; onCha
             <button type="button" className="dash-iconbtn pressable" onClick={() => setAdding(true)} aria-label="Añadir tarea o evento">
               <PlusIcon size={22} />
             </button>
-            <button type="button" className="dash-iconbtn pressable" onClick={() => refresh()} aria-label="Actualizar">
+            <button type="button" className="dash-iconbtn pressable" onClick={() => { refresh(); window.location.reload() }} aria-label="Actualizar">
               <RefreshIcon size={22} />
             </button>
             <button type="button" className="dash-iconbtn pressable" onClick={toggleFullscreen} aria-label={isFull ? 'Salir de pantalla completa' : 'Pantalla completa'}>
