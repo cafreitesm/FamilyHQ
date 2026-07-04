@@ -37,7 +37,7 @@ export function AddEntryModal({
   const [time, setTime] = useState(editTask?.time ?? editEvent?.time ?? '')
   const [allDay, setAllDay] = useState(editEvent?.allDay ?? false)
   const [daily, setDaily] = useState(editTask?.repeat === 'daily')
-  const [repeatDays, setRepeatDays] = useState<number[]>(editEvent?.repeatDays ?? [])
+  const [repeatDays, setRepeatDays] = useState<number[]>(editTask?.repeatDays ?? editEvent?.repeatDays ?? [])
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -62,7 +62,7 @@ export function AddEntryModal({
         setError('Asigna la tarea a alguien')
         return
       }
-      const fields = { title: title.trim(), category, assignees, date, time: time || undefined, repeat: (daily ? 'daily' : undefined) as 'daily' | undefined }
+      const fields = { title: title.trim(), category, assignees, date, time: time || undefined, repeat: (daily ? 'daily' : undefined) as 'daily' | undefined, repeatDays: daily && repeatDays.length ? repeatDays : undefined }
       if (editTask) {
         updateTask({ ...editTask, ...fields })
         toast.show(`Tarea actualizada: ${fields.title}`)
@@ -217,11 +217,36 @@ export function AddEntryModal({
         </div>
 
         {kind === 'tarea' ? (
-          <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 22 }}>
-            <input type="checkbox" className="checkbox" style={{ width: 22, height: 22, ['--cb-fill' as string]: '#2DD4A7' }}
-              checked={daily} onChange={(e) => setDaily(e.target.checked)} />
-            <span style={{ fontSize: 14, fontWeight: 600 }}>Repetir cada día</span>
-          </label>
+          <div style={{ marginBottom: 22 }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <input type="checkbox" className="checkbox" style={{ width: 22, height: 22, ['--cb-fill' as string]: '#2DD4A7' }}
+                checked={daily} onChange={(e) => setDaily(e.target.checked)} />
+              <span style={{ fontSize: 14, fontWeight: 600 }}>Repetir cada día</span>
+            </label>
+            {daily && (
+              <div style={{ marginTop: 12 }}>
+                <span className="field-label">Días que aplica</span>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {WEEKDAYS.map((d) => {
+                    const on = repeatDays.includes(d.value)
+                    return (
+                      <button key={d.value} type="button" className="pressable" aria-pressed={on}
+                        onClick={() => setRepeatDays((r) => on ? r.filter((x) => x !== d.value) : [...r, d.value])}
+                        style={{
+                          width: 38, height: 38, borderRadius: 11, fontSize: 13, fontWeight: 700,
+                          border: `1.5px solid ${on ? '#2DD4A7' : '#E1E3EB'}`,
+                          background: on ? 'rgba(45,212,167,.14)' : '#fff',
+                          color: on ? '#16A085' : 'var(--text-faint)',
+                        }}>
+                        {d.label}
+                      </button>
+                    )
+                  })}
+                </div>
+                <div className="field-help">Déjalo vacío para que aplique todos los días.</div>
+              </div>
+            )}
+          </div>
         ) : (
           <div style={{ marginBottom: 22 }}>
             <span className="field-label">Repetir (días de la semana)</span>

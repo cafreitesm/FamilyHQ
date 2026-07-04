@@ -13,9 +13,13 @@ export const WEEKDAYS: { value: number; label: string }[] = [
 
 const weekdayOf = (dateISO: string) => new Date(dateISO + 'T00:00:00').getDay()
 
-/** ¿La tarea ocurre en esa fecha? (diaria = todos los días desde su fecha de inicio) */
+/** ¿La tarea ocurre en esa fecha? (diaria = desde su inicio, en los días elegidos o todos) */
 export function taskOccursOn(t: Task, dateISO: string): boolean {
-  return t.repeat === 'daily' ? dateISO >= t.date : t.date === dateISO
+  if (t.repeat !== 'daily') return t.date === dateISO
+  if (dateISO < t.date) return false
+  return t.repeatDays && t.repeatDays.length
+    ? t.repeatDays.includes(weekdayOf(dateISO))
+    : true
 }
 
 /** ¿La tarea está completada en esa fecha? */

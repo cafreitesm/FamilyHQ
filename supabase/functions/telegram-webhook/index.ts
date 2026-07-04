@@ -230,7 +230,7 @@ async function summary(hid: string): Promise<string> {
     admin.from('events').select('*').eq('household_id', hid),
   ])
 
-  const todayTasks = (tasks ?? []).filter((t: any) => t.repeat === 'daily' ? today >= t.date : t.date === today)
+  const todayTasks = (tasks ?? []).filter((t: any) => t.repeat === 'daily' ? (today >= t.date && (!t.repeat_days?.length || t.repeat_days.includes(wd))) : t.date === today)
   const isDone = (t: any) => t.repeat === 'daily' ? (t.done_dates ?? []).includes(today) : t.done
   const todayEvents = (events ?? [])
     .filter((e: any) => (e.repeat_days?.length ? today >= e.date && e.repeat_days.includes(wd) : e.date === today))

@@ -84,7 +84,8 @@ export async function fetchSnapshot(): Promise<Snapshot> {
     tasks: (tasks.data ?? []).map((t): Task => ({
       id: t.id, title: t.title, category: t.category, points: t.points,
       assignees: t.assignees ?? [], done: t.done, date: t.date, time: t.time ?? undefined,
-      repeat: t.repeat === 'daily' ? 'daily' : undefined, doneDates: t.done_dates ?? [],
+      repeat: t.repeat === 'daily' ? 'daily' : undefined, repeatDays: t.repeat_days ?? [],
+      doneDates: t.done_dates ?? [],
     })),
     events: (events.data ?? []).map((e): CalendarEvent => ({
       id: e.id, title: e.title, category: e.category, date: e.date, time: e.time ?? undefined,
@@ -124,7 +125,7 @@ export async function dbInsertTask(t: Task) {
   const { error } = await supabase.from('tasks').insert({
     id: t.id, title: t.title, category: t.category, points: t.points,
     assignees: t.assignees, done: t.done, date: t.date, time: t.time ?? null,
-    repeat: t.repeat ?? null, done_dates: t.doneDates ?? [],
+    repeat: t.repeat ?? null, repeat_days: t.repeatDays ?? [], done_dates: t.doneDates ?? [],
   })
   if (error) throw error
 }
@@ -141,7 +142,7 @@ export async function dbUpdateTask(t: Task) {
   if (!supabase) return
   const { error } = await supabase.from('tasks').update({
     title: t.title, category: t.category, points: t.points, assignees: t.assignees,
-    date: t.date, time: t.time ?? null, repeat: t.repeat ?? null,
+    date: t.date, time: t.time ?? null, repeat: t.repeat ?? null, repeat_days: t.repeatDays ?? [],
   }).eq('id', t.id)
   if (error) throw error
 }

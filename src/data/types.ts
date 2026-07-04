@@ -36,6 +36,8 @@ export interface Task {
   time?: string
   /** 'daily' = se repite cada día */
   repeat?: 'daily'
+  /** días de la semana en que aplica una tarea diaria (0=Dom … 6=Sáb). Vacío = todos los días. */
+  repeatDays?: number[]
   /** fechas ISO en que una tarea diaria se completó */
   doneDates?: string[]
 }

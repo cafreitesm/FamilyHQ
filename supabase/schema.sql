@@ -77,6 +77,7 @@ create table tasks (
   date      date not null,
   time      text,
   repeat      text,                       -- 'daily' = recurrente diaria
+  repeat_days int[] not null default '{}', -- días de la semana que aplica (0=Dom…6=Sáb); vacío = todos
   done_dates  date[] not null default '{}', -- días completados (tareas diarias)
   created_at timestamptz not null default now(),
   primary key (household_id, id)
