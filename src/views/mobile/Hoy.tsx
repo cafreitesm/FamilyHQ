@@ -142,8 +142,9 @@ export function Hoy({ onSeeTasks, onManage }: { onSeeTasks: () => void; onManage
                 <span
                   aria-label={m.name}
                   style={{
-                    width: 26, height: 26, borderRadius: '50%', display: 'grid', placeContent: 'center',
-                    fontSize: 10, fontWeight: 700, color: '#fff',
+                    width: 36, height: 36, borderRadius: '50%', display: 'grid', placeContent: 'center',
+                    fontSize: 12, fontWeight: 700, color: '#fff', flexShrink: 0,
+                    border: '2px solid #fff', boxShadow: '0 1px 4px rgba(0,0,0,.12)',
                     background: m.photo ? `center/cover no-repeat url(${m.photo})` : m.color,
                   }}
                 >
