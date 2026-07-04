@@ -29,39 +29,54 @@ export function useWeather(): Weather | null {
   const [weather, setWeather] = useState<Weather | null>(null)
 
   useEffect(() => {
-    if (!('geolocation' in navigator)) return
     let alive = true
 
-    navigator.geolocation.getCurrentPosition(
-      async ({ coords }) => {
-        try {
-          const { latitude: lat, longitude: lon } = coords
-          const wRes = await fetch(
-            `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code`,
-          )
-          const w = await wRes.json()
-          let place = ''
+    async function loadFor(lat: number, lon: number, place?: string) {
+      try {
+        const wRes = await fetch(
+          `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code`,
+        )
+        const w = await wRes.json()
+        if (place == null) {
           try {
             const gRes = await fetch(
               `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=es`,
             )
             const g = await gRes.json()
             place = g.city || g.locality || g.principalSubdivision || ''
-          } catch { /* sin nombre de ciudad */ }
+          } catch { place = '' }
+        }
+        if (!alive) return
+        const code = w?.current?.weather_code ?? 0
+        setWeather({
+          temp: Math.round(w?.current?.temperature_2m ?? 0),
+          code,
+          label: describe(code).label,
+          place: place || '',
+        })
+      } catch { /* sin clima */ }
+    }
 
-          if (!alive) return
-          const code = w?.current?.weather_code ?? 0
-          setWeather({
-            temp: Math.round(w?.current?.temperature_2m ?? 0),
-            code,
-            label: describe(code).label,
-            place,
-          })
-        } catch { /* sin clima */ }
-      },
-      () => { /* permiso denegado */ },
-      { timeout: 8000, maximumAge: 600_000 },
-    )
+    /** Fallback sin permiso: ubicación por IP (funciona en Silk/Echo Show). */
+    async function loadByIp() {
+      try {
+        const res = await fetch('https://ipapi.co/json/')
+        const j = await res.json()
+        if (typeof j.latitude === 'number' && typeof j.longitude === 'number') {
+          await loadFor(j.latitude, j.longitude, j.city || '')
+        }
+      } catch { /* sin clima */ }
+    }
+
+    if ('geolocation' in navigator) {
+      navigator.geolocation.getCurrentPosition(
+        ({ coords }) => loadFor(coords.latitude, coords.longitude),
+        () => loadByIp(),   // permiso denegado / no disponible → IP
+        { timeout: 8000, maximumAge: 600_000 },
+      )
+    } else {
+      loadByIp()
+    }
 
     return () => { alive = false }
   }, [])
