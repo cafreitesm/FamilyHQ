@@ -130,14 +130,14 @@ export function Hoy({ onSeeTasks, onManage }: { onSeeTasks: () => void; onManage
           <span style={{ fontSize: 15, fontWeight: 700 }}>Equilibrio familiar</span>
           <span className="m-badge-ok">Equilibrado</span>
         </div>
-        <div className="m-bars">
+        <div className="m-bars" style={{ height: 'auto' }}>
           {balance.map((b) => {
             const m = memberById(b.memberId)
             return (
               <div className="m-bar-col" key={b.memberId}>
-                <div className="m-bar-bg" style={{ background: `${m.color}29`, position: 'relative' }}>
+                <span style={{ fontSize: 13, fontWeight: 800, color: 'var(--text)', lineHeight: 1 }}>{b.points}</span>
+                <div className="m-bar-bg" style={{ background: `${m.color}29` }}>
                   <div className="m-bar-fill" style={{ height: `${Math.round(b.ratio * 100)}%`, background: m.color }} />
-                  <span style={{ position: 'absolute', top: 6, left: 0, right: 0, textAlign: 'center', fontSize: 12, fontWeight: 800, color: 'var(--text)' }}>{b.points}</span>
                 </div>
                 <span
                   aria-label={m.name}
