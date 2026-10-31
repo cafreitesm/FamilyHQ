@@ -100,7 +100,7 @@ export function Tareas() {
               </div>
               <button type="button" className="pressable" aria-label={`Editar ${t.title}`}
                 onClick={(e) => { e.preventDefault(); e.stopPropagation(); setEditing(t) }}
-                style={{ width: 34, height: 34, borderRadius: 10, display: 'grid', placeContent: 'center', color: 'var(--text-faint)', background: '#F0F1F4', flexShrink: 0 }}>
+                style={{ width: 34, height: 34, borderRadius: 10, display: 'grid', placeContent: 'center', color: 'var(--text-faint)', background: 'var(--surface-2)', flexShrink: 0 }}>
                 <PencilIcon size={16} />
               </button>
             </label>

@@ -19,7 +19,7 @@
 .mg-iconbtn {
   width: 44px; height: 44px; border-radius: 12px;
   display: grid; place-content: center;
-  color: var(--text-faint); background: #F0F1F4;
+  color: var(--text-faint); background: var(--surface-2);
 }
 .mg-body {
   flex: 1;
@@ -38,7 +38,7 @@
   font-weight: 700; font-size: 14px; margin-bottom: 16px;
   transition: border-color 0.15s, color 0.15s;
 }
-.mg-add-btn:hover { border-color: var(--c-antonella); color: var(--c-antonella); }
+.mg-add-btn:hover { border-color: var(--accent); color: var(--accent); }
 
 .mg-member {
   display: flex; align-items: center; gap: 14px;

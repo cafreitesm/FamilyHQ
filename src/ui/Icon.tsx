@@ -130,8 +130,25 @@ export const BrandLogo = ({ size = 46, radius }: { size?: number; radius?: numbe
 
 /** Wordmark "FamilyHQ" con HQ en degradado. */
 export const FamilyHQWordmark = ({ size = 18, light = false }: { size?: number; light?: boolean }) => (
-  <span style={{ fontFamily: "'Space Grotesk', system-ui, sans-serif", fontWeight: 700, fontSize: size, letterSpacing: -0.5 }}>
-    <span style={{ color: light ? '#fff' : '#1A1D26' }}>Family</span>
+  <span style={{ fontFamily: "'Geist', system-ui, sans-serif", fontWeight: 700, fontSize: size, letterSpacing: -0.5 }}>
+    <span style={{ color: light ? '#fff' : '#26221E' }}>Family</span>
     <span style={{ background: 'linear-gradient(135deg,#FF8A5C,#C44FD0)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>HQ</span>
   </span>
+)
+
+// ---- iconos del dashboard tablet (estilo marco) ----
+export const TodayIcon = (p: IconProps) => (
+  <Base {...p}><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M8 3v4M16 3v4M4 10h16" /><rect x="8" y="13" width="4" height="4" rx="0.5" /></Base>
+)
+export const ThermometerIcon = (p: IconProps) => (
+  <Base {...p}><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0Z" /></Base>
+)
+export const MoonIcon = (p: IconProps) => (
+  <Base {...p}><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z" /></Base>
+)
+export const CartIcon = (p: IconProps) => (
+  <Base {...p}><path d="M3 4h2l2.4 11h10.2L20 8H6.3" /><circle cx="9" cy="19" r="1.4" /><circle cx="17" cy="19" r="1.4" /></Base>
+)
+export const PhoneIcon = (p: IconProps) => (
+  <Base {...p}><rect x="7" y="3" width="10" height="18" rx="2.5" /><path d="M11 18h2" /></Base>
 )

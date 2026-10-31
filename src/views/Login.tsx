@@ -37,12 +37,12 @@ export function Login() {
   return (
     <div style={{
       minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 24,
-      background: 'linear-gradient(160deg,#0A0F1C,#16213B)',
-      fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+      background: 'var(--bg)',
+      fontFamily: "'Geist', system-ui, sans-serif",
     }}>
       <form onSubmit={submit} style={{
-        width: '100%', maxWidth: 380, background: '#fff', borderRadius: 24, padding: 28,
-        boxShadow: '0 30px 70px rgba(0,0,0,.4)',
+        width: '100%', maxWidth: 380, background: 'var(--surface)', borderRadius: 24, padding: 28,
+        boxShadow: '0 20px 50px rgba(80,55,30,.15)',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 22 }}>
           <BrandLogo size={46} radius={14} />

@@ -15,6 +15,7 @@ import type {
   Member,
   CategoryMeta,
   TelegramConfig,
+  ShoppingItem,
 } from './types'
 import { MEMBERS, DEFAULT_CATEGORIES, TODAY } from './constants'
 import { taskDoneOn } from './recurrence'
@@ -50,6 +51,8 @@ import {
   dbDeleteBadge,
   dbUpsertReward,
   dbDeleteReward,
+  dbUpsertShopping,
+  dbDeleteShopping,
   type Snapshot,
 } from './db'
 
@@ -64,6 +67,7 @@ interface State {
   categories: CategoryMeta[]
   alerts: Alert[]
   telegram: TelegramConfig
+  shopping: ShoppingItem[]
   familyName: string
   familyId: string
   currentUserId: string
@@ -95,6 +99,8 @@ type Action =
   | { type: 'UPDATE_REWARD'; reward: Reward }
   | { type: 'REMOVE_REWARD'; id: string }
   | { type: 'SET_CURRENT_USER'; id: string }
+  | { type: 'UPSERT_SHOPPING'; item: ShoppingItem }
+  | { type: 'REMOVE_SHOPPING'; id: string }
 
 const DEFAULT_TELEGRAM: TelegramConfig = {
   connected: false,
@@ -112,6 +118,7 @@ const initialState: State = {
   categories: DEFAULT_CATEGORIES,
   alerts: SEED_ALERTS,
   telegram: DEFAULT_TELEGRAM,
+  shopping: [],
   familyName: 'Mi familia',
   familyId: '',
   currentUserId: MEMBERS[0]?.id ?? '',
@@ -132,6 +139,7 @@ function reducer(state: State, action: Action): State {
         alerts: s.alerts,
         categories: s.categories.length ? s.categories : state.categories,
         telegram: s.telegram ?? state.telegram,
+        shopping: s.shopping,
         familyName: s.familyName,
         familyId: s.familyId,
         status: 'ready',
@@ -183,6 +191,15 @@ function reducer(state: State, action: Action): State {
       return { ...state, rewards: state.rewards.filter((r) => r.id !== action.id) }
     case 'SET_CURRENT_USER':
       return { ...state, currentUserId: action.id }
+    case 'UPSERT_SHOPPING':
+      return {
+        ...state,
+        shopping: state.shopping.some((i) => i.id === action.item.id)
+          ? state.shopping.map((i) => (i.id === action.item.id ? action.item : i))
+          : [...state.shopping, action.item],
+      }
+    case 'REMOVE_SHOPPING':
+      return { ...state, shopping: state.shopping.filter((i) => i.id !== action.id) }
     default:
       return state
   }
@@ -235,6 +252,11 @@ interface StoreValue extends State {
   addReward: (reward: Omit<Reward, 'id'>) => void
   updateReward: (reward: Reward) => void
   removeReward: (id: string) => void
+  /** añade a la compra; si ya existía (tachado) lo reactiva y suma times */
+  addShopping: (name: string) => void
+  /** tacha / destacha un producto */
+  toggleShopping: (id: string) => void
+  deleteShopping: (id: string) => void
   /** vuelve a cargar el estado desde Supabase */
   refresh: () => void
   setCurrentUser: (id: string) => void
@@ -432,6 +454,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       removeReward: (id) => {
         dispatch({ type: 'REMOVE_REWARD', id })
         persist(dbDeleteReward(id))
+      },
+      addShopping: (name) => {
+        const clean = name.trim()
+        if (!clean) return
+        const prev = state.shopping.find((i) => i.name.toLowerCase() === clean.toLowerCase())
+        if (prev && !prev.done) return
+        const item: ShoppingItem = prev
+          ? { ...prev, done: false, times: prev.times + 1 }
+          : { id: newId('s'), name: clean, done: false, times: 1 }
+        dispatch({ type: 'UPSERT_SHOPPING', item })
+        persist(dbUpsertShopping(item))
+      },
+      toggleShopping: (id) => {
+        const prev = state.shopping.find((i) => i.id === id)
+        if (!prev) return
+        const item: ShoppingItem = { ...prev, done: !prev.done, times: prev.done ? prev.times + 1 : prev.times }
+        dispatch({ type: 'UPSERT_SHOPPING', item })
+        persist(dbUpsertShopping(item))
+      },
+      deleteShopping: (id) => {
+        dispatch({ type: 'REMOVE_SHOPPING', id })
+        persist(dbDeleteShopping(id))
       },
       refresh: () => {
         if (!isSupabaseEnabled) return

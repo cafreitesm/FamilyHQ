@@ -13,31 +13,34 @@
   --c-cumpleanos: #E879F9;
   --c-actividad: #4C8DFF;
 
-  /* brand */
-  --brand-grad: linear-gradient(135deg, #FF5C8A, #B57BFF);
+  /* brand (estilo marco: verde cálido) */
+  --accent: #2E9E5B;
+  --accent-soft: #E3F1E6;
+  --today: #D7263D;
+  --brand-grad: linear-gradient(135deg, #34A866, #2E9E5B);
+  --sky-grad: linear-gradient(120deg, #8EC5FF 0%, #B9DAFF 45%, #DCEBFF 100%);
 
   /* light theme (mobile) */
-  --bg: #F4F5F8;
-  --surface: #fff;
-  --text: #1A1D26;
-  --text-muted: #5C6270;     /* AA on white (was #8A8FA0) */
-  --text-faint: #6B7280;
-  --line: rgba(20, 24, 40, 0.06);
-  --card-shadow: 0 2px 10px rgba(20, 24, 40, 0.05);
+  --bg: #F6EEE3;
+  --bg-2: #EFE3D3;
+  --surface: #FFFBF5;
+  --surface-2: #F7EEE2;
+  --text: #26221E;
+  --text-muted: #6E6459;     /* AA sobre crema */
+  --text-faint: #8A7F73;
+  --line: rgba(80, 55, 30, 0.10);
+  --card-shadow: 0 1px 3px rgba(80, 55, 30, 0.06);
 
-  /* dark theme (tablet dashboard) */
-  --d-bg: #0A0F1C;
-  --d-surface: #101728;
-  --d-surface-2: #172238;
-  --d-text: #EAF0FA;
-  --d-muted: #9AA8BF;        /* AA on dark surface (was #8A97AD) */
-  --d-line: rgba(255, 255, 255, 0.06);
+  /* noche (pantalla Dormir) */
+  --d-bg: #0B0A09;
+  --d-text: #C9BBA8;
+  --d-muted: #6E6459;
 
   --r-card: 20px;
   --r-pill: 999px;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-family: 'Geist', system-ui, -apple-system, sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -60,7 +63,7 @@ button {
 
 /* visible focus for keyboard users only */
 :focus-visible {
-  outline: 3px solid #7C5CFF;
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
   border-radius: 6px;
 }
@@ -89,7 +92,7 @@ button {
   appearance: none;
   flex-shrink: 0;
   border-radius: 7px;
-  border: 2px solid var(--cb-border, #D8DBE3);
+  border: 2px solid var(--cb-border, #D6C8B6);
   background: transparent;
   display: inline-grid;
   place-content: center;
@@ -116,7 +119,7 @@ button {
 .segmented {
   display: flex;
   gap: 6px;
-  background: #E7E8EE;
+  background: var(--bg-2);
   border-radius: 13px;
   padding: 4px;
 }
@@ -135,7 +138,7 @@ button {
 .segmented.dark button { color: var(--d-muted); }
 .segmented button[aria-pressed='true'] {
   color: #fff;
-  background: var(--seg-active, #B57BFF);
+  background: var(--seg-active, var(--accent));
   font-weight: 700;
 }
 
@@ -155,7 +158,7 @@ button {
   display: flex;
   align-items: center;
   gap: 16px;
-  background: #1A1D26;
+  background: #2B2520;
   color: #fff;
   padding: 12px 16px;
   border-radius: 14px;
@@ -166,7 +169,7 @@ button {
   animation: toastIn 0.25s var(--ease-out);
 }
 .toast-action {
-  color: #B57BFF;
+  color: #8FD6A8;
   font-weight: 700;
   padding: 4px 6px;
   border-radius: 8px;
@@ -176,7 +179,7 @@ button {
 .scrim {
   position: fixed;
   inset: 0;
-  background: rgba(10, 15, 28, 0.5);
+  background: rgba(40, 28, 16, 0.45);
   z-index: 900;
   display: flex;
   align-items: flex-end;
@@ -205,12 +208,12 @@ button {
   font-size: 16px; /* avoid iOS zoom */
   padding: 12px 14px;
   border-radius: 12px;
-  border: 1.5px solid #E1E3EB;
-  background: #fff;
+  border: 1.5px solid #E2D5C4;
+  background: #FFFDF9;
   color: var(--text);
   min-height: 48px;
 }
-.field-input:focus, .field-select:focus { border-color: #B57BFF; outline: none; }
+.field-input:focus, .field-select:focus { border-color: var(--accent); outline: none; }
 .field-error { color: var(--c-salud); font-size: 12px; font-weight: 600; margin-top: 6px; }
 .field-help { color: var(--text-muted); font-size: 12px; margin-top: 6px; }
 
@@ -223,7 +226,7 @@ button {
   padding: 14px;
   width: 100%;
   min-height: 48px;
-  box-shadow: 0 10px 24px rgba(181, 123, 255, 0.35);
+  box-shadow: 0 8px 20px rgba(46, 158, 91, 0.28);
 }
 .btn-ghost {
   color: var(--text-faint);

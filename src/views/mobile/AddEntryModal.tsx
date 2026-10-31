@@ -119,7 +119,7 @@ export function AddEntryModal({
             {isEdit ? (kind === 'tarea' ? 'Editar tarea' : 'Editar evento') : 'Nueva entrada'}
           </h2>
           <button type="button" className="pressable" aria-label="Cerrar" onClick={onClose}
-            style={{ width: 44, height: 44, borderRadius: 12, display: 'grid', placeContent: 'center', color: 'var(--text-faint)', background: '#F0F1F4' }}>
+            style={{ width: 44, height: 44, borderRadius: 12, display: 'grid', placeContent: 'center', color: 'var(--text-faint)', background: 'var(--surface-2)' }}>
             <CloseIcon size={20} />
           </button>
         </div>
@@ -161,8 +161,8 @@ export function AddEntryModal({
                   style={{
                     display: 'flex', alignItems: 'center', gap: 7, padding: '7px 12px', borderRadius: 99,
                     fontSize: 13, fontWeight: 600, minHeight: 36,
-                    border: `1.5px solid ${on ? m.color : '#E1E3EB'}`,
-                    background: on ? `${m.color}1f` : '#fff',
+                    border: `1.5px solid ${on ? m.color : '#E2D5C4'}`,
+                    background: on ? `${m.color}1f` : 'var(--surface)',
                     color: on ? m.color : 'var(--text-faint)',
                   }}
                 >
@@ -204,7 +204,7 @@ export function AddEntryModal({
             </div>
           ) : (
             <label style={{ display: 'flex', alignItems: 'center', gap: 10, alignSelf: 'end', minHeight: 48 }}>
-              <input type="checkbox" className="checkbox" style={{ width: 22, height: 22, ['--cb-fill' as string]: '#B57BFF' }} checked={allDay} onChange={(e) => setAllDay(e.target.checked)} />
+              <input type="checkbox" className="checkbox" style={{ width: 22, height: 22, ['--cb-fill' as string]: '#2E9E5B' }} checked={allDay} onChange={(e) => setAllDay(e.target.checked)} />
               <span style={{ fontSize: 14, fontWeight: 600 }}>Todo el día</span>
             </label>
           )}
@@ -234,8 +234,8 @@ export function AddEntryModal({
                         onClick={() => setRepeatDays((r) => on ? r.filter((x) => x !== d.value) : [...r, d.value])}
                         style={{
                           width: 38, height: 38, borderRadius: 11, fontSize: 13, fontWeight: 700,
-                          border: `1.5px solid ${on ? '#2DD4A7' : '#E1E3EB'}`,
-                          background: on ? 'rgba(45,212,167,.14)' : '#fff',
+                          border: `1.5px solid ${on ? '#2DD4A7' : '#E2D5C4'}`,
+                          background: on ? 'rgba(45,212,167,.14)' : 'var(--surface)',
                           color: on ? '#16A085' : 'var(--text-faint)',
                         }}>
                         {d.label}
@@ -258,9 +258,9 @@ export function AddEntryModal({
                     onClick={() => setRepeatDays((r) => on ? r.filter((x) => x !== d.value) : [...r, d.value])}
                     style={{
                       width: 38, height: 38, borderRadius: 11, fontSize: 13, fontWeight: 700,
-                      border: `1.5px solid ${on ? '#B57BFF' : '#E1E3EB'}`,
-                      background: on ? 'rgba(181,123,255,.14)' : '#fff',
-                      color: on ? '#B57BFF' : 'var(--text-faint)',
+                      border: `1.5px solid ${on ? '#2E9E5B' : '#E2D5C4'}`,
+                      background: on ? 'rgba(46,158,91,.12)' : 'var(--surface)',
+                      color: on ? '#2E9E5B' : 'var(--text-faint)',
                     }}>
                     {d.label}
                   </button>

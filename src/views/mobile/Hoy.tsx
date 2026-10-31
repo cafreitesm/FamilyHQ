@@ -60,7 +60,7 @@ export function Hoy({ onSeeTasks, onManage }: { onSeeTasks: () => void; onManage
             className="m-ring"
             role="img"
             aria-label={`Progreso ${pct}%`}
-            style={{ background: `conic-gradient(#fff 0 ${pct}%, rgba(255,255,255,.28) ${pct}% 100%)` }}
+            style={{ background: `conic-gradient(#2E9E5B 0 ${pct}%, rgba(255,255,255,.55) ${pct}% 100%)` }}
           >
             <div className="m-ring-inner m-num">{pct}%</div>
           </div>
@@ -87,7 +87,7 @@ export function Hoy({ onSeeTasks, onManage }: { onSeeTasks: () => void; onManage
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{cat.label} · {t.points} pts</div>
               </div>
-              {t.assignees.length > 0 && <AvatarStack ids={t.assignees} size={26} ring="#fff" />}
+              {t.assignees.length > 0 && <AvatarStack ids={t.assignees} size={26} ring="#FFFBF5" />}
             </button>
           )
         })}
@@ -116,7 +116,7 @@ export function Hoy({ onSeeTasks, onManage }: { onSeeTasks: () => void; onManage
                   {cat.label}{e.allDay ? ' · Todo el día' : e.time ? ` · ${e.time}` : ''}{e.repeatDays && e.repeatDays.length ? ' · cada semana' : ''}
                 </div>
               </div>
-              {e.assignees.length > 0 && <AvatarStack ids={e.assignees} size={24} ring="#fff" />}
+              {e.assignees.length > 0 && <AvatarStack ids={e.assignees} size={24} ring="#FFFBF5" />}
             </div>
           )
         })}

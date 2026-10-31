@@ -80,6 +80,15 @@ export interface Badge {
   earned: boolean
 }
 
+/** Producto de la lista de la compra. done = tachado (fuera de la lista). */
+export interface ShoppingItem {
+  id: string
+  name: string
+  done: boolean
+  /** veces que se ha pedido (para los "habituales") */
+  times: number
+}
+
 export interface Alert {
   id: string
   title: string

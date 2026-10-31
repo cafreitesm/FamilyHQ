@@ -220,7 +220,7 @@ function MemberEditModal({ member, onClose }: { member: Member | null; onClose: 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
           <h2 id={`${uid}-h`} style={{ fontSize: 20, fontWeight: 800, margin: 0 }}>{member ? 'Editar perfil' : 'Nuevo perfil'}</h2>
           <button type="button" className="pressable" aria-label="Cerrar" onClick={onClose}
-            style={{ width: 44, height: 44, borderRadius: 12, display: 'grid', placeContent: 'center', color: 'var(--text-faint)', background: '#F0F1F4' }}>
+            style={{ width: 44, height: 44, borderRadius: 12, display: 'grid', placeContent: 'center', color: 'var(--text-faint)', background: 'var(--surface-2)' }}>
             <CloseIcon size={20} />
           </button>
         </div>
@@ -391,7 +391,7 @@ function CategoryEditModal({ category, onClose }: { category: CategoryMeta | nul
       <form className="sheet" role="dialog" aria-modal="true" aria-labelledby={`${uid}-h`} onSubmit={submit} onMouseDown={(e) => e.stopPropagation()}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
           <h2 id={`${uid}-h`} style={{ fontSize: 20, fontWeight: 800, margin: 0 }}>{category ? 'Editar categoría' : 'Nueva categoría'}</h2>
-          <button type="button" className="pressable" aria-label="Cerrar" onClick={onClose} style={{ width: 44, height: 44, borderRadius: 12, display: 'grid', placeContent: 'center', color: 'var(--text-faint)', background: '#F0F1F4' }}>
+          <button type="button" className="pressable" aria-label="Cerrar" onClick={onClose} style={{ width: 44, height: 44, borderRadius: 12, display: 'grid', placeContent: 'center', color: 'var(--text-faint)', background: 'var(--surface-2)' }}>
             <CloseIcon size={20} />
           </button>
         </div>
@@ -455,7 +455,7 @@ function BadgeEditModal({ badge, onClose }: { badge: Badge | null; onClose: () =
       <form className="sheet" role="dialog" aria-modal="true" aria-labelledby={`${uid}-h`} onSubmit={submit} onMouseDown={(e) => e.stopPropagation()}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
           <h2 id={`${uid}-h`} style={{ fontSize: 20, fontWeight: 800, margin: 0 }}>{badge ? 'Editar insignia' : 'Nueva insignia'}</h2>
-          <button type="button" className="pressable" aria-label="Cerrar" onClick={onClose} style={{ width: 44, height: 44, borderRadius: 12, display: 'grid', placeContent: 'center', color: 'var(--text-faint)', background: '#F0F1F4' }}>
+          <button type="button" className="pressable" aria-label="Cerrar" onClick={onClose} style={{ width: 44, height: 44, borderRadius: 12, display: 'grid', placeContent: 'center', color: 'var(--text-faint)', background: 'var(--surface-2)' }}>
             <CloseIcon size={20} />
           </button>
         </div>
@@ -543,7 +543,7 @@ function Recompensas() {
       </button>
       {rewards.map((r) => (
         <div className="mg-member" key={r.id}>
-          <span aria-hidden style={{ width: 34, height: 34, borderRadius: 10, background: 'rgba(181,123,255,.13)', display: 'grid', placeContent: 'center', fontSize: 18, flexShrink: 0 }}>{r.emoji}</span>
+          <span aria-hidden style={{ width: 34, height: 34, borderRadius: 10, background: 'var(--accent-soft)', display: 'grid', placeContent: 'center', fontSize: 18, flexShrink: 0 }}>{r.emoji}</span>
           <div style={{ flex: 1 }}>
             <div className="mg-member-name">{r.label}</div>
             <div className="mg-member-meta">{r.cost} pts · {SCOPE_LABEL[r.scope]}</div>
@@ -586,13 +586,13 @@ function RewardEditModal({ reward, onClose }: { reward: Reward | null; onClose: 
       <form className="sheet" role="dialog" aria-modal="true" aria-labelledby={`${uid}-h`} onSubmit={submit} onMouseDown={(e) => e.stopPropagation()}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
           <h2 id={`${uid}-h`} style={{ fontSize: 20, fontWeight: 800, margin: 0 }}>{reward ? 'Editar recompensa' : 'Nueva recompensa'}</h2>
-          <button type="button" className="pressable" aria-label="Cerrar" onClick={onClose} style={{ width: 44, height: 44, borderRadius: 12, display: 'grid', placeContent: 'center', color: 'var(--text-faint)', background: '#F0F1F4' }}>
+          <button type="button" className="pressable" aria-label="Cerrar" onClick={onClose} style={{ width: 44, height: 44, borderRadius: 12, display: 'grid', placeContent: 'center', color: 'var(--text-faint)', background: 'var(--surface-2)' }}>
             <CloseIcon size={20} />
           </button>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16 }}>
-          <span aria-hidden style={{ width: 56, height: 56, borderRadius: 16, background: 'rgba(181,123,255,.13)', display: 'grid', placeContent: 'center', fontSize: 26, flexShrink: 0 }}>{emoji || '🎁'}</span>
+          <span aria-hidden style={{ width: 56, height: 56, borderRadius: 16, background: 'var(--accent-soft)', display: 'grid', placeContent: 'center', fontSize: 26, flexShrink: 0 }}>{emoji || '🎁'}</span>
           <div style={{ flex: 1 }}>
             <label className="field-label" htmlFor={`${uid}-e`}>Emoji</label>
             <input id={`${uid}-e`} className="field-input" value={emoji} maxLength={2} onChange={(e) => setEmoji(e.target.value)} style={{ maxWidth: 90 }} />

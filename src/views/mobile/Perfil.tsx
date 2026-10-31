@@ -41,7 +41,7 @@ export function Perfil() {
           <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 14 }}>
             <div>
               <div style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 600 }}>Puntos esta semana</div>
-              <div className="m-num" style={{ fontSize: 40, fontWeight: 800, lineHeight: 1, color: 'var(--c-antonella)', marginTop: 4 }}>{pts}</div>
+              <div className="m-num" style={{ fontSize: 40, fontWeight: 800, lineHeight: 1, color: 'var(--accent)', marginTop: 4 }}>{pts}</div>
             </div>
             {next && (
               <div style={{ textAlign: 'right' }}>
@@ -50,8 +50,8 @@ export function Perfil() {
               </div>
             )}
           </div>
-          <div style={{ height: 10, borderRadius: 99, background: '#EFEAFB', overflow: 'hidden' }}>
-            <div className="m-bar-fill" style={{ height: '100%', width: `${pct}%`, background: 'linear-gradient(90deg,#B57BFF,#FF5C8A)' }} />
+          <div style={{ height: 10, borderRadius: 99, background: 'var(--accent-soft)', overflow: 'hidden' }}>
+            <div className="m-bar-fill" style={{ height: '100%', width: `${pct}%`, background: 'linear-gradient(90deg,#34A866,#8BC34A)' }} />
           </div>
           <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 8 }}>
             {next ? <>Te faltan <b style={{ color: 'var(--text)' }}>{missing} pts</b> para desbloquearla</> : 'Crea recompensas en Gestión → Recompensas'}
@@ -62,7 +62,7 @@ export function Perfil() {
         <div className="m-badge-grid" style={{ marginBottom: 20 }}>
           {badges.map((b) => (
             <div className={`m-badge${b.earned ? '' : ' locked'}`} key={b.id}>
-              <div className="m-badge-emoji" style={{ background: b.earned ? `linear-gradient(135deg,${b.gradient[0]},${b.gradient[1]})` : '#E1E3EB' }}>
+              <div className="m-badge-emoji" style={{ background: b.earned ? `linear-gradient(135deg,${b.gradient[0]},${b.gradient[1]})` : '#E2D5C4' }}>
                 {b.earned ? b.emoji : <LockIcon size={20} />}
               </div>
               <div style={{ fontSize: 11, fontWeight: 700, color: b.earned ? 'var(--text)' : '#B0B5C2' }}>{b.label}</div>
@@ -74,12 +74,12 @@ export function Perfil() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {rewards.map((r) => (
             <div className="m-row" key={r.id} style={{ borderRadius: 16 }}>
-              <span style={{ width: 36, height: 36, borderRadius: 11, background: 'rgba(181,123,255,.13)', display: 'grid', placeContent: 'center', fontSize: 18 }}>{r.emoji}</span>
+              <span style={{ width: 36, height: 36, borderRadius: 11, background: 'var(--accent-soft)', display: 'grid', placeContent: 'center', fontSize: 18 }}>{r.emoji}</span>
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 14, fontWeight: 700 }}>{r.label}</div>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{r.detail}</div>
               </div>
-              <span className="m-num" style={{ fontSize: 13, fontWeight: 700, color: 'var(--c-antonella)' }}>{r.cost} pts</span>
+              <span className="m-num" style={{ fontSize: 13, fontWeight: 700, color: 'var(--accent)' }}>{r.cost} pts</span>
             </div>
           ))}
         </div>

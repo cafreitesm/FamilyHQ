@@ -33,7 +33,7 @@ export function App() {
   // keep theme-color in sync with the visible surface
   useEffect(() => {
     const meta = document.querySelector('meta[name="theme-color"]')
-    if (meta) meta.setAttribute('content', resolved === 'tablet' ? '#0A0F1C' : '#F4F5F8')
+    if (meta) meta.setAttribute('content', '#F6EEE3')
   }, [resolved])
 
   if (status === 'loading') return <Splash message="Cargando tu hogar…" />
@@ -75,11 +75,11 @@ function ViewSwitch({
         zIndex: 800,
         display: 'flex',
         gap: 4,
-        background: 'rgba(255,255,255,0.9)',
+        background: 'rgba(255,251,245,0.92)',
         backdropFilter: 'blur(8px)',
         borderRadius: 12,
         padding: 4,
-        boxShadow: '0 6px 18px rgba(20,24,40,0.18)',
+        boxShadow: '0 6px 18px rgba(80,55,30,0.18)',
       }}
     >
       {(['tablet', 'mobile'] as const).map((v) => (
@@ -94,8 +94,8 @@ function ViewSwitch({
             fontWeight: 700,
             padding: '7px 12px',
             borderRadius: 9,
-            color: resolved === v ? '#fff' : '#6B7280',
-            background: resolved === v ? '#1A1D26' : 'transparent',
+            color: resolved === v ? '#fff' : '#6E6459',
+            background: resolved === v ? '#2E9E5B' : 'transparent',
           }}
         >
           {v === 'tablet' ? 'Tablet' : 'Móvil'}
@@ -111,7 +111,7 @@ function ViewSwitch({
           fontWeight: 700,
           padding: '7px 10px',
           borderRadius: 9,
-          color: view === 'auto' ? '#B57BFF' : '#B0B5C2',
+          color: view === 'auto' ? '#2E9E5B' : '#A99C8C',
         }}
       >
         Auto

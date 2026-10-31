@@ -42,7 +42,7 @@ export function Avatar({ memberId, size = 26, ring, showInitials = true }: Avata
 export function AvatarStack({
   ids,
   size = 26,
-  ring = '#172238',
+  ring = '#FFFBF5',
   showInitials = true,
 }: {
   ids: string[]

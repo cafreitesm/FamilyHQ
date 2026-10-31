@@ -8,6 +8,7 @@ import type {
   Member,
   CategoryMeta,
   TelegramConfig,
+  ShoppingItem,
 } from './types'
 
 export interface Snapshot {
@@ -19,6 +20,7 @@ export interface Snapshot {
   categories: CategoryMeta[]
   alerts: Alert[]
   telegram: TelegramConfig | null
+  shopping: ShoppingItem[]
   familyName: string
   familyId: string
 }
@@ -54,7 +56,7 @@ export function resetHouseholdCache() {
 export async function fetchSnapshot(): Promise<Snapshot> {
   if (!supabase) throw new Error('Supabase not configured')
 
-  const [members, tasks, events, rewards, badges, categories, alerts, integ, household] = await Promise.all([
+  const [members, tasks, events, rewards, badges, categories, alerts, integ, household, shopping] = await Promise.all([
     supabase.from('members').select('*').order('sort'),
     supabase.from('tasks').select('*').order('created_at'),
     supabase.from('events').select('*').order('date').order('time'),
@@ -64,6 +66,7 @@ export async function fetchSnapshot(): Promise<Snapshot> {
     supabase.from('alerts').select('*'),
     supabase.from('integrations').select('*').eq('id', 'telegram').limit(1),
     supabase.from('households').select('id,name').limit(1),
+    supabase.from('shopping_items').select('*').order('updated_at'),
   ])
 
   const err = members.error || tasks.error || events.error || rewards.error || badges.error || categories.error || alerts.error || integ.error || household.error
@@ -105,6 +108,10 @@ export async function fetchSnapshot(): Promise<Snapshot> {
       id: c.id, label: c.label, color: c.color, points: c.points ?? 1,
     })),
     alerts: (alerts.data ?? []).map((a): Alert => ({ id: a.id, title: a.title, detail: a.detail })),
+    // tolerante: si aún no se ejecutó supabase/shopping.sql, la lista queda vacía
+    shopping: shopping.error ? [] : (shopping.data ?? []).map((i): ShoppingItem => ({
+      id: i.id, name: i.name, done: i.done, times: i.times ?? 1,
+    })),
     familyName: householdRow?.name ?? 'Mi familia',
     familyId,
     telegram: integRow
@@ -274,5 +281,20 @@ export async function dbUpsertTelegram(t: TelegramConfig) {
     household_id: await householdId(),
     id: 'telegram', connected: t.connected, bot_token: t.botToken, chat_id: t.chatId, notify: t.notify,
   }, { onConflict: 'household_id,id' })
+  if (error) throw error
+}
+
+export async function dbUpsertShopping(i: ShoppingItem) {
+  if (!supabase) return
+  const { error } = await supabase.from('shopping_items').upsert(
+    { household_id: await householdId(), id: i.id, name: i.name, done: i.done, times: i.times, updated_at: new Date().toISOString() },
+    { onConflict: 'household_id,id' },
+  )
+  if (error) throw error
+}
+
+export async function dbDeleteShopping(id: string) {
+  if (!supabase) return
+  const { error } = await supabase.from('shopping_items').delete().eq('id', id)
   if (error) throw error
 }

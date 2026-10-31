@@ -35,6 +35,7 @@ El estado persiste en **Supabase** (Postgres). El cliente `@supabase/supabase-js
 ### 1. Crear la base de datos
 1. Crea un proyecto en [supabase.com](https://supabase.com).
 2. En **SQL Editor**, pega y ejecuta [`supabase/schema.sql`](supabase/schema.sql) — crea las tablas, RLS y el seed de la familia.
+   - Proyecto ya existente: ejecuta solo [`supabase/shopping.sql`](supabase/shopping.sql) para añadir la lista de la compra (no borra nada).
 
 ### 2. Variables de entorno
 Copia `.env.example` a `.env.local` y rellena (Supabase → Project Settings → API):

@@ -21,6 +21,7 @@ drop table if exists badges       cascade;
 drop table if exists alerts       cascade;
 drop table if exists categories   cascade;
 drop table if exists integrations cascade;
+drop table if exists shopping_items cascade;
 drop table if exists household_users cascade;
 drop table if exists households    cascade;
 
@@ -149,12 +150,22 @@ create table integrations (
   primary key (household_id, id)
 );
 
+create table shopping_items (
+  household_id uuid not null default public.current_household() references auth.users(id) on delete cascade,
+  id         text not null,
+  name       text not null,
+  done       boolean not null default false,  -- tachado = fuera de la lista
+  times      int not null default 1,          -- veces pedido (para "habituales")
+  updated_at timestamptz not null default now(),
+  primary key (household_id, id)
+);
+
 -- ---------- RLS ----------
 -- Cada usuario accede solo a las filas de SU familia (household_id = current_household()).
 do $$
 declare t text;
 begin
-  foreach t in array array['members','tasks','events','rewards','badges','categories','alerts','integrations']
+  foreach t in array array['members','tasks','events','rewards','badges','categories','alerts','integrations','shopping_items']
   loop
     execute format('alter table %I enable row level security;', t);
     execute format('drop policy if exists "familyhq_auth" on %I;', t);

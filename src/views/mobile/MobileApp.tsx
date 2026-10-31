@@ -1,20 +1,22 @@
 import { useState } from 'react'
-import { HomeIcon, CalendarIcon, TasksIcon, UserIcon, PlusIcon } from '../../ui/Icon'
+import { HomeIcon, CalendarIcon, TasksIcon, UserIcon, PlusIcon, CartIcon } from '../../ui/Icon'
 import { Hoy } from './Hoy'
 import { Calendario } from './Calendario'
 import { Tareas } from './Tareas'
 import { Perfil } from './Perfil'
+import { ShoppingPanel } from '../ShoppingPanel'
 import { AddEntryModal } from './AddEntryModal'
 import { ManagementPanel } from '../ManagementPanel'
 import { useStore } from '../../data/store'
 import './mobile.css'
 
-export type Tab = 'hoy' | 'calendario' | 'tareas' | 'perfil'
+export type Tab = 'hoy' | 'calendario' | 'tareas' | 'compra' | 'perfil'
 
 const TABS: { id: Tab; label: string; Icon: typeof HomeIcon }[] = [
   { id: 'hoy', label: 'Hoy', Icon: HomeIcon },
   { id: 'calendario', label: 'Calendario', Icon: CalendarIcon },
   { id: 'tareas', label: 'Tareas', Icon: TasksIcon },
+  { id: 'compra', label: 'Compra', Icon: CartIcon },
   { id: 'perfil', label: 'Perfil', Icon: UserIcon },
 ]
 
@@ -33,6 +35,7 @@ export function MobileApp() {
           )}
           {tab === 'calendario' && <Calendario />}
           {tab === 'tareas' && <Tareas />}
+          {tab === 'compra' && <div className="m-card" style={{ padding: 18, minHeight: '70dvh', display: 'flex' }}><ShoppingPanel /></div>}
           {tab === 'perfil' && <Perfil />}
         </main>
 
